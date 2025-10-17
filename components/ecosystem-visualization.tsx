@@ -147,6 +147,8 @@ class CameraManager {
 
 export function EcosystemVisualization() {
   const containerRef = useRef<HTMLDivElement>(null)
+  const isInitializedRef = useRef(false)
+
   const [scene, setScene] = useState<any>(null)
   const [camera, setCamera] = useState<any>(null)
   const [renderer, setRenderer] = useState<any>(null)
@@ -188,7 +190,9 @@ export function EcosystemVisualization() {
   })
 
   useEffect(() => {
-    if (!containerRef.current) return
+    if (!containerRef.current || isInitializedRef.current) return
+
+    isInitializedRef.current = true
 
     let animationId: number
     let cleanup: (() => void) | null = null
@@ -319,7 +323,7 @@ export function EcosystemVisualization() {
         mouse.y = -(event.clientY / window.innerHeight) * 2 + 1
 
         raycaster.setFromCamera(mouse, newCamera)
-        const meshes = Array.from(entityMap.values()).map((e: any) => e.mesh)
+        const meshes = Array.from(entities.values()).map((e: any) => e.mesh)
         const intersects = raycaster.intersectObjects(meshes)
 
         meshes.forEach((mesh: any) => {
@@ -340,7 +344,7 @@ export function EcosystemVisualization() {
         mouse.y = -(event.clientY / window.innerHeight) * 2 + 1
 
         raycaster.setFromCamera(mouse, newCamera)
-        const meshes = Array.from(entityMap.values()).map((e: any) => e.mesh)
+        const meshes = Array.from(entities.values()).map((e: any) => e.mesh)
         const intersects = raycaster.intersectObjects(meshes)
 
         if (intersects.length > 0) {
@@ -431,6 +435,7 @@ export function EcosystemVisualization() {
         window.removeEventListener("click", onClick)
         window.removeEventListener("keydown", onKeyDown)
         newRenderer?.dispose()
+        isInitializedRef.current = false
       }
     }
 
@@ -439,7 +444,7 @@ export function EcosystemVisualization() {
     return () => {
       if (cleanup) cleanup()
     }
-  }, [layers, connections])
+  }, []) // Remove dependencies to prevent re-initialization
 
   useEffect(() => {
     entities.forEach((entity) => {
