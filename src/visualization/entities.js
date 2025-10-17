@@ -142,37 +142,46 @@ export class EntityManager {
         context.save();
         context.restore();
         
-        // Create texture with proper settings
+        // Force a read operation to ensure canvas has committed all drawing
+        const imageData = context.getImageData(0, 0, 1, 1);
+        
+        // Create an Image from the canvas to ensure rendering is complete
+        const img = new Image();
+        img.src = canvas.toDataURL();
+        
+        // Create texture from canvas directly
         const texture = new THREE.CanvasTexture(canvas);
-        texture.needsUpdate = true;
+        
+        // Critical: Set these BEFORE needsUpdate
         texture.minFilter = THREE.LinearFilter;
         texture.magFilter = THREE.LinearFilter;
         texture.wrapS = THREE.ClampToEdgeWrapping;
         texture.wrapT = THREE.ClampToEdgeWrapping;
-        texture.format = THREE.RGBAFormat;
-        texture.type = THREE.UnsignedByteType;
+        texture.generateMipmaps = false;
+        texture.colorSpace = THREE.SRGBColorSpace;
         
-        // Force texture upload to GPU
-        texture.updateMatrix();
+        // Now trigger update
+        texture.needsUpdate = true;
         
         const spriteMaterial = new THREE.SpriteMaterial({
             map: texture,
             transparent: true,
-            alphaTest: 0.1
+            depthTest: false,
+            alphaTest: 0.01,
+            sizeAttenuation: false
         });
-        
-        spriteMaterial.needsUpdate = true;
         
         const sprite = new THREE.Sprite(spriteMaterial);
         sprite.scale.set(8, 2, 1);
         
-        // Additional texture synchronization
-        setTimeout(() => {
-            if (texture && spriteMaterial) {
-                texture.needsUpdate = true;
-                spriteMaterial.needsUpdate = true;
-            }
-        }, 0);
+        // Force immediate material update
+        spriteMaterial.needsUpdate = true;
+        
+        // Additional texture synchronization on next frame
+        requestAnimationFrame(() => {
+            texture.needsUpdate = true;
+            spriteMaterial.needsUpdate = true;
+        });
         
         return sprite;
     }
