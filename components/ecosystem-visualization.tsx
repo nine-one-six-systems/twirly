@@ -189,6 +189,12 @@ export function EcosystemVisualization() {
     client: true,
   })
 
+  const [isPanning, setIsPanning] = useState(false)
+  const [panDirection, setPanDirection] = useState<"left" | "right" | "up" | "down" | "forward" | "backward" | null>(
+    null,
+  )
+  const panIntervalRef = useRef<number | null>(null)
+
   useEffect(() => {
     if (!containerRef.current || isInitializedRef.current) return
 
@@ -566,6 +572,143 @@ export function EcosystemVisualization() {
     cameraManager.focusOnPoint(target)
   }
 
+  const handlePanStart = (direction: "left" | "right" | "up" | "down" | "forward" | "backward") => {
+    if (!cameraManager) return
+
+    setIsPanning(true)
+    setPanDirection(direction)
+
+    // Start continuous panning
+    const panSpeed = 0.5 // Smooth, slower speed for continuous movement
+
+    const pan = () => {
+      if (!cameraManager) return
+
+      switch (direction) {
+        case "left":
+          cameraManager.panLeft(panSpeed)
+          break
+        case "right":
+          cameraManager.panRight(panSpeed)
+          break
+        case "up":
+          cameraManager.panUp(panSpeed)
+          break
+        case "down":
+          cameraManager.panDown(panSpeed)
+          break
+        case "forward":
+          cameraManager.moveForward(panSpeed)
+          break
+        case "backward":
+          cameraManager.moveBackward(panSpeed)
+          break
+      }
+    }
+
+    // Initial pan
+    pan()
+
+    // Continue panning at 60fps
+    panIntervalRef.current = window.setInterval(pan, 1000 / 60)
+  }
+
+  const handlePanStop = () => {
+    setIsPanning(false)
+    setPanDirection(null)
+
+    if (panIntervalRef.current !== null) {
+      clearInterval(panIntervalRef.current)
+      panIntervalRef.current = null
+    }
+  }
+
+  useEffect(() => {
+    const keysPressed = new Set<string>()
+    let keyPanInterval: number | null = null
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      const manager = cameraManagerRef.current
+      if (!manager) return
+
+      if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) {
+        return
+      }
+
+      const key = event.key.toLowerCase()
+
+      // Add key to pressed set
+      if (["w", "s", "a", "d", "q", "e", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(key)) {
+        event.preventDefault()
+        keysPressed.add(key)
+
+        // Start continuous panning if not already running
+        if (!keyPanInterval) {
+          const panSpeed = event.shiftKey ? 1.0 : 0.5
+
+          keyPanInterval = window.setInterval(() => {
+            const currentSpeed = event.shiftKey ? 1.0 : 0.5
+
+            keysPressed.forEach((pressedKey) => {
+              switch (pressedKey) {
+                case "w":
+                case "arrowup":
+                  manager.panUp(currentSpeed)
+                  break
+                case "s":
+                case "arrowdown":
+                  manager.panDown(currentSpeed)
+                  break
+                case "a":
+                case "arrowleft":
+                  manager.panLeft(currentSpeed)
+                  break
+                case "d":
+                case "arrowright":
+                  manager.panRight(currentSpeed)
+                  break
+                case "q":
+                  manager.moveForward(currentSpeed)
+                  break
+                case "e":
+                  manager.moveBackward(currentSpeed)
+                  break
+              }
+            })
+          }, 1000 / 60) // 60fps
+        }
+      }
+    }
+
+    const onKeyUp = (event: KeyboardEvent) => {
+      const key = event.key.toLowerCase()
+      keysPressed.delete(key)
+
+      // Stop panning if no keys are pressed
+      if (keysPressed.size === 0 && keyPanInterval) {
+        clearInterval(keyPanInterval)
+        keyPanInterval = null
+      }
+    }
+
+    window.addEventListener("keydown", onKeyDown)
+    window.addEventListener("keyup", onKeyUp)
+
+    return () => {
+      window.removeEventListener("keydown", onKeyDown)
+      window.removeEventListener("keyup", onKeyUp)
+      if (keyPanInterval) clearInterval(keyPanInterval)
+    }
+  }, [])
+
+  useEffect(() => {
+    return () => {
+      if (panIntervalRef.current !== null) {
+        clearInterval(panIntervalRef.current)
+      }
+    }
+  }, [])
+
   return (
     <>
       <TopToolbar
@@ -590,12 +733,8 @@ export function EcosystemVisualization() {
         onToggleGrid={() => setGridVisible(!gridVisible)}
         onResetView={() => cameraManager?.setExtendedView("orbit")}
         onToggleManagement={() => setManagementOpen(!managementOpen)}
-        onPanLeft={() => cameraManager?.panLeft()}
-        onPanRight={() => cameraManager?.panRight()}
-        onPanUp={() => cameraManager?.panUp()}
-        onPanDown={() => cameraManager?.panDown()}
-        onMoveForward={() => cameraManager?.moveForward()}
-        onMoveBackward={() => cameraManager?.moveBackward()}
+        onPanStart={handlePanStart}
+        onPanStop={handlePanStop}
       />
 
       {managementOpen && (

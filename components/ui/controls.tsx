@@ -11,13 +11,8 @@ interface ControlsProps {
   onToggleGrid: () => void
   onResetView: () => void
   onToggleManagement: () => void
-  onPanLeft?: () => void
-  onPanRight?: () => void
-  onPanUp?: () => void
-  onPanDown?: () => void
-  onMoveForward?: () => void
-  onMoveBackward?: () => void
-  // </CHANGE>
+  onPanStart?: (direction: "left" | "right" | "up" | "down" | "forward" | "backward") => void
+  onPanStop?: () => void
 }
 
 export function Controls({
@@ -29,13 +24,17 @@ export function Controls({
   onToggleGrid,
   onResetView,
   onToggleManagement,
-  onPanLeft,
-  onPanRight,
-  onPanUp,
-  onPanDown,
-  onMoveForward,
-  onMoveBackward,
+  onPanStart,
+  onPanStop,
 }: ControlsProps) {
+  const handlePanStart = (direction: "left" | "right" | "up" | "down" | "forward" | "backward") => {
+    onPanStart?.(direction)
+  }
+
+  const handlePanStop = () => {
+    onPanStop?.()
+  }
+
   return (
     <>
       <button
@@ -50,60 +49,82 @@ export function Controls({
         <div>
           <h4 className="text-xs font-semibold text-muted-foreground mb-2">Camera Movement</h4>
           <div className="space-y-2">
-            {/* Pan controls */}
             <div className="flex items-center justify-center gap-1">
               <button
-                onClick={onPanLeft}
-                className="p-2 bg-muted/50 hover:bg-muted text-muted-foreground rounded-lg transition-colors"
+                onMouseDown={() => handlePanStart("left")}
+                onMouseUp={handlePanStop}
+                onMouseLeave={handlePanStop}
+                onTouchStart={() => handlePanStart("left")}
+                onTouchEnd={handlePanStop}
+                className="p-2 bg-muted/50 hover:bg-muted active:bg-muted/70 text-muted-foreground rounded-lg transition-colors"
                 aria-label="Pan camera left"
-                title="Pan Left (A)"
+                title="Pan Left (Hold A or click and hold)"
               >
                 <ArrowLeft className="w-4 h-4" />
               </button>
               <div className="flex flex-col gap-1">
                 <button
-                  onClick={onPanUp}
-                  className="p-2 bg-muted/50 hover:bg-muted text-muted-foreground rounded-lg transition-colors"
+                  onMouseDown={() => handlePanStart("up")}
+                  onMouseUp={handlePanStop}
+                  onMouseLeave={handlePanStop}
+                  onTouchStart={() => handlePanStart("up")}
+                  onTouchEnd={handlePanStop}
+                  className="p-2 bg-muted/50 hover:bg-muted active:bg-muted/70 text-muted-foreground rounded-lg transition-colors"
                   aria-label="Pan camera up"
-                  title="Pan Up (W)"
+                  title="Pan Up (Hold W or click and hold)"
                 >
                   <ArrowUp className="w-4 h-4" />
                 </button>
                 <button
-                  onClick={onPanDown}
-                  className="p-2 bg-muted/50 hover:bg-muted text-muted-foreground rounded-lg transition-colors"
+                  onMouseDown={() => handlePanStart("down")}
+                  onMouseUp={handlePanStop}
+                  onMouseLeave={handlePanStop}
+                  onTouchStart={() => handlePanStart("down")}
+                  onTouchEnd={handlePanStop}
+                  className="p-2 bg-muted/50 hover:bg-muted active:bg-muted/70 text-muted-foreground rounded-lg transition-colors"
                   aria-label="Pan camera down"
-                  title="Pan Down (S)"
+                  title="Pan Down (Hold S or click and hold)"
                 >
                   <ArrowDown className="w-4 h-4" />
                 </button>
               </div>
               <button
-                onClick={onPanRight}
-                className="p-2 bg-muted/50 hover:bg-muted text-muted-foreground rounded-lg transition-colors"
+                onMouseDown={() => handlePanStart("right")}
+                onMouseUp={handlePanStop}
+                onMouseLeave={handlePanStop}
+                onTouchStart={() => handlePanStart("right")}
+                onTouchEnd={handlePanStop}
+                className="p-2 bg-muted/50 hover:bg-muted active:bg-muted/70 text-muted-foreground rounded-lg transition-colors"
                 aria-label="Pan camera right"
-                title="Pan Right (D)"
+                title="Pan Right (Hold D or click and hold)"
               >
                 <ArrowRight className="w-4 h-4" />
               </button>
             </div>
 
-            {/* Depth controls */}
             <div className="flex gap-2">
               <button
-                onClick={onMoveForward}
-                className="flex-1 px-3 py-2 bg-muted/50 hover:bg-muted text-muted-foreground rounded-lg text-xs font-medium transition-colors flex items-center justify-center gap-1"
+                onMouseDown={() => handlePanStart("forward")}
+                onMouseUp={handlePanStop}
+                onMouseLeave={handlePanStop}
+                onTouchStart={() => handlePanStart("forward")}
+                onTouchEnd={handlePanStop}
+                className="flex-1 px-3 py-2 bg-muted/50 hover:bg-muted active:bg-muted/70 text-muted-foreground rounded-lg text-xs font-medium transition-colors flex items-center justify-center gap-1"
                 aria-label="Move camera forward"
-                title="Move Forward (Q)"
+                title="Move Forward (Hold Q or click and hold)"
               >
                 <MoveVertical className="w-3 h-3" />
                 Forward
               </button>
               <button
-                onClick={onMoveBackward}
-                className="flex-1 px-3 py-2 bg-muted/50 hover:bg-muted text-muted-foreground rounded-lg text-xs font-medium transition-colors flex items-center justify-center gap-1"
+                onMouseDown={() => handlePanStart("backward")}
+                onMouseUp={handlePanStop}
+                onMouseLeave={handlePanStop}
+                onTouchStart={() => handlePanStart("backward")}
+                onTouchEnd={handlePanStop}
+                className="flex-1 px-3 py-2 bg-muted/50 hover:bg-muted active:bg-muted/70 text-muted-foreground rounded-lg text-xs font-medium transition-colors flex items-center justify-center gap-1"
                 aria-label="Move camera backward"
-                title="Move Backward (E)"
+                title="Move Backward (Hold E or click and hold)"
               >
                 <MoveVertical className="w-3 h-3 rotate-180" />
                 Back
@@ -111,7 +132,6 @@ export function Controls({
             </div>
           </div>
         </div>
-        {/* </CHANGE> */}
 
         <div>
           <h4 className="text-xs font-semibold text-muted-foreground mb-2">Visual Controls</h4>
