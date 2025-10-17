@@ -165,6 +165,15 @@ export class EntityManager {
         
         const sprite = new THREE.Sprite(spriteMaterial);
         sprite.scale.set(8, 2, 1);
+        
+        // Additional texture synchronization
+        setTimeout(() => {
+            if (texture && spriteMaterial) {
+                texture.needsUpdate = true;
+                spriteMaterial.needsUpdate = true;
+            }
+        }, 0);
+        
         return sprite;
     }
 

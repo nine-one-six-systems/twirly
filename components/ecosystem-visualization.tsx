@@ -283,6 +283,16 @@ export function EcosystemVisualization() {
         }
       })
 
+      // Additional texture update after a short delay to ensure proper synchronization
+      setTimeout(() => {
+        entityMap.forEach((entity: any) => {
+          if (entity.label && entity.label.material && entity.label.material.map) {
+            entity.label.material.map.needsUpdate = true
+            entity.label.material.needsUpdate = true
+          }
+        })
+      }, 100)
+
       console.log("[v0] Creating connections...")
       const lines = createConnections(newScene, connections, entityMap, THREE)
       console.log(
@@ -394,8 +404,8 @@ export function EcosystemVisualization() {
         if (labelsVisible) {
           entities.forEach((entity: any) => {
             if (entity.label) {
-              // Copy camera's quaternion to make label face camera without affecting scale
-              entity.label.quaternion.copy(newCamera.quaternion)
+              // Use lookAt for more reliable camera-facing behavior
+              entity.label.lookAt(newCamera.position)
             }
           })
         }

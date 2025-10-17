@@ -151,7 +151,7 @@ function createPotentialMaterial(color: number, THREE: any) {
 }
 
 function createLabel(text: string, color: number, THREE: any) {
-  console.log("[v0] Creating label for:", text)
+  console.log("[v0] Creating label for:", text, "with color:", color)
 
   const canvas = document.createElement("canvas")
   const context = canvas.getContext("2d")!
@@ -226,7 +226,15 @@ function createLabel(text: string, color: number, THREE: any) {
   const sprite = new THREE.Sprite(spriteMaterial)
   sprite.scale.set(8, 2, 1)
 
-  console.log("[v0] Label sprite created with scale:", sprite.scale)
+  // Additional texture synchronization
+  setTimeout(() => {
+    if (texture && spriteMaterial) {
+      texture.needsUpdate = true
+      spriteMaterial.needsUpdate = true
+    }
+  }, 0)
+
+  console.log("[v0] Label sprite created for", text, "with scale:", sprite.scale, "texture size:", texture.image?.width, "x", texture.image?.height)
 
   return sprite
 }
