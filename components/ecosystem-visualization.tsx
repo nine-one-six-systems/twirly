@@ -275,6 +275,14 @@ export function EcosystemVisualization() {
         newScene.children.length,
       )
 
+      // Force all label textures to update after creation
+      entityMap.forEach((entity: any) => {
+        if (entity.label && entity.label.material && entity.label.material.map) {
+          entity.label.material.map.needsUpdate = true
+          entity.label.material.needsUpdate = true
+        }
+      })
+
       console.log("[v0] Creating connections...")
       const lines = createConnections(newScene, connections, entityMap, THREE)
       console.log(
@@ -462,6 +470,12 @@ export function EcosystemVisualization() {
     const { createSingleEntity } = await import("@/lib/visualization")
     const entityData = createSingleEntity(scene, entity, layer, connections, THREE)
 
+    // Force texture update for new entity label
+    if (entityData.label && entityData.label.material && entityData.label.material.map) {
+      entityData.label.material.map.needsUpdate = true
+      entityData.label.material.needsUpdate = true
+    }
+
     const newEntities = new Map(entities)
     newEntities.set(entityId, entityData)
     setEntities(newEntities)
@@ -490,6 +504,12 @@ export function EcosystemVisualization() {
 
     const { createSingleEntity } = await import("@/lib/visualization")
     const newEntityData = createSingleEntity(scene, updatedEntity, layer, connections, THREE)
+
+    // Force texture update for edited entity label
+    if (newEntityData.label && newEntityData.label.material && newEntityData.label.material.map) {
+      newEntityData.label.material.map.needsUpdate = true
+      newEntityData.label.material.needsUpdate = true
+    }
 
     const newEntities = new Map(entities)
     newEntities.set(id, newEntityData)

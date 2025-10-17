@@ -98,6 +98,9 @@ export class EntityManager {
         canvas.width = 512;
         canvas.height = 128;
         
+        // Clear canvas first
+        context.clearRect(0, 0, canvas.width, canvas.height);
+        
         // Create background with rounded corners
         const padding = 16;
         const cornerRadius = 12;
@@ -129,14 +132,36 @@ export class EntityManager {
         
         context.fillText(text, canvas.width / 2, canvas.height / 2);
         
-        const texture = new THREE.Texture(canvas);
+        // Reset shadow properties
+        context.shadowColor = 'transparent';
+        context.shadowBlur = 0;
+        context.shadowOffsetX = 0;
+        context.shadowOffsetY = 0;
+        
+        // Force canvas to flush all drawing operations
+        context.save();
+        context.restore();
+        
+        // Create texture with proper settings
+        const texture = new THREE.CanvasTexture(canvas);
         texture.needsUpdate = true;
+        texture.minFilter = THREE.LinearFilter;
+        texture.magFilter = THREE.LinearFilter;
+        texture.wrapS = THREE.ClampToEdgeWrapping;
+        texture.wrapT = THREE.ClampToEdgeWrapping;
+        texture.format = THREE.RGBAFormat;
+        texture.type = THREE.UnsignedByteType;
+        
+        // Force texture upload to GPU
+        texture.updateMatrix();
         
         const spriteMaterial = new THREE.SpriteMaterial({
             map: texture,
             transparent: true,
             alphaTest: 0.1
         });
+        
+        spriteMaterial.needsUpdate = true;
         
         const sprite = new THREE.Sprite(spriteMaterial);
         sprite.scale.set(8, 2, 1);

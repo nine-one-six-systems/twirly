@@ -164,6 +164,9 @@ function createLabel(text: string, color: number, THREE: any) {
   const height = canvas.height - 20
   const radius = 12
 
+  // Clear canvas first
+  context.clearRect(0, 0, canvas.width, canvas.height)
+
   context.beginPath()
   context.moveTo(x + radius, y)
   context.lineTo(x + width - radius, y)
@@ -194,16 +197,28 @@ function createLabel(text: string, color: number, THREE: any) {
 
   console.log("[v0] Text drawn at:", canvas.width / 2, canvas.height / 2)
 
+  // Force canvas to flush all drawing operations
+  context.save()
+  context.restore()
+
+  // Create texture with proper settings
   const texture = new THREE.CanvasTexture(canvas)
   texture.needsUpdate = true
-  // Force texture to update immediately
   texture.minFilter = THREE.LinearFilter
   texture.magFilter = THREE.LinearFilter
+  texture.wrapS = THREE.ClampToEdgeWrapping
+  texture.wrapT = THREE.ClampToEdgeWrapping
+  texture.format = THREE.RGBAFormat
+  texture.type = THREE.UnsignedByteType
+
+  // Force texture upload to GPU
+  texture.updateMatrix()
 
   const spriteMaterial = new THREE.SpriteMaterial({
     map: texture,
     transparent: true,
     depthTest: false,
+    alphaTest: 0.1,
   })
 
   spriteMaterial.needsUpdate = true
