@@ -1,0 +1,2450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NineOneSix Ecosystem - 3D Torus Structure Visualization</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            overflow: hidden;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: radial-gradient(ellipse at center, #1a1a2e 0%, #0a0a0a 100%);
+            color: white;
+        }
+        
+        #canvas-container {
+            width: 100vw;
+            height: 100vh;
+            position: relative;
+            z-index: 1;
+        }
+        
+        /* Clean UI Panel Design */
+        .ui-panel {
+            background: linear-gradient(135deg, rgba(26, 26, 46, 0.95), rgba(10, 10, 10, 0.95));
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(145, 106, 255, 0.2);
+            border-radius: 12px;
+            padding: 16px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+        }
+        
+        /* View Controls */
+        #view-controls {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 100;
+            display: flex;
+            gap: 8px;
+        }
+        
+        .view-btn {
+            background: rgba(255, 255, 255, 0.05);
+            color: rgba(255, 255, 255, 0.7);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            font-size: 14px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .view-btn:hover {
+            background: rgba(145, 106, 255, 0.1);
+            border-color: rgba(145, 106, 255, 0.3);
+            color: white;
+            transform: translateY(-2px);
+        }
+        
+        .view-btn.active {
+            background: linear-gradient(135deg, rgba(145, 106, 255, 0.3), rgba(100, 80, 200, 0.3));
+            border-color: rgba(145, 106, 255, 0.5);
+            color: white;
+            box-shadow: 0 4px 12px rgba(145, 106, 255, 0.3);
+        }
+        
+        /* Info Panel */
+        #info-panel {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            max-width: 320px;
+            z-index: 100;
+        }
+        
+        .panel-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #916AFF;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            margin-top: 16px;
+        }
+        
+        .stat-item {
+            background: rgba(255, 255, 255, 0.03);
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        
+        .stat-value {
+            font-size: 24px;
+            font-weight: 600;
+            color: #4FC3F7;
+        }
+        
+        .stat-label {
+            font-size: 12px;
+            color: rgba(255, 255, 255, 0.5);
+            margin-top: 4px;
+        }
+        
+        /* Legend */
+        #legend {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            z-index: 100;
+        }
+        
+        .legend-title {
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 12px;
+            color: rgba(255, 255, 255, 0.9);
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            margin: 8px 0;
+            font-size: 13px;
+            color: rgba(255, 255, 255, 0.7);
+            cursor: pointer;
+            padding: 6px 8px;
+            border-radius: 6px;
+            transition: all 0.2s;
+            border: 1px solid transparent;
+        }
+        
+        .legend-item:hover {
+            background: rgba(255, 255, 255, 0.05);
+            color: white;
+        }
+        
+        .legend-item.active {
+            background: rgba(145, 106, 255, 0.1);
+            border-color: rgba(145, 106, 255, 0.3);
+            color: white;
+        }
+        
+        .legend-item.inactive {
+            opacity: 0.4;
+        }
+        
+        .legend-color {
+            width: 24px;
+            height: 3px;
+            margin-right: 10px;
+            border-radius: 2px;
+            box-shadow: 0 0 8px currentColor;
+        }
+        
+        
+        /* Controls */
+        #controls {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            z-index: 100;
+            display: flex;
+            gap: 8px;
+        }
+        
+        .control-btn {
+            background: rgba(255, 255, 255, 0.05);
+            color: rgba(255, 255, 255, 0.7);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 13px;
+            font-weight: 500;
+        }
+        
+        .control-btn:hover {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+        }
+        
+        .control-btn.active {
+            background: rgba(145, 106, 255, 0.2);
+            border-color: rgba(145, 106, 255, 0.4);
+            color: #916AFF;
+        }
+        
+        /* Hover Tooltip */
+        #hover-tooltip {
+            position: absolute;
+            background: linear-gradient(135deg, rgba(26, 26, 46, 0.98), rgba(10, 10, 10, 0.98));
+            padding: 12px 16px;
+            border-radius: 8px;
+            border: 1px solid rgba(145, 106, 255, 0.3);
+            font-size: 13px;
+            pointer-events: none;
+            display: none;
+            z-index: 200;
+            max-width: 280px;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+        }
+        
+        .tooltip-title {
+            font-weight: 600;
+            color: white;
+            margin-bottom: 6px;
+        }
+        
+        .tooltip-detail {
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 12px;
+            line-height: 1.4;
+        }
+        
+        .tooltip-connections {
+            margin-top: 8px;
+            padding-top: 8px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            font-size: 11px;
+            color: #4FC3F7;
+        }
+        
+        /* Search Bar */
+        #search-container {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 100;
+            width: 300px;
+        }
+        
+        #search-input {
+            width: 100%;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: white;
+            padding: 10px 16px;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+        
+        #search-input:focus {
+            outline: none;
+            background: rgba(255, 255, 255, 0.08);
+            border-color: rgba(145, 106, 255, 0.4);
+            box-shadow: 0 0 20px rgba(145, 106, 255, 0.2);
+        }
+        
+        #search-input::placeholder {
+            color: rgba(255, 255, 255, 0.3);
+        }
+        
+        /* Entity Management Panel */
+        #entity-management {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            z-index: 100;
+            max-width: 350px;
+            max-height: 80vh;
+            overflow-y: auto;
+            transition: transform 0.3s ease;
+        }
+        
+        #entity-management.hidden {
+            transform: translateX(100%);
+        }
+        
+        #management-toggle {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            z-index: 101;
+            background: rgba(145, 106, 255, 0.2);
+            border: 1px solid rgba(145, 106, 255, 0.4);
+            color: #916AFF;
+            padding: 8px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+        
+        #management-toggle:hover {
+            background: rgba(145, 106, 255, 0.3);
+            color: white;
+        }
+        
+        .management-section {
+            margin-bottom: 16px;
+        }
+        
+        .section-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: #916AFF;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .form-group {
+            margin-bottom: 12px;
+        }
+        
+        .form-label {
+            display: block;
+            font-size: 12px;
+            color: rgba(255, 255, 255, 0.7);
+            margin-bottom: 4px;
+        }
+        
+        .form-input, .form-select {
+            width: 100%;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: white;
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 13px;
+            transition: all 0.2s;
+        }
+        
+        .form-input:focus, .form-select:focus {
+            outline: none;
+            background: rgba(255, 255, 255, 0.08);
+            border-color: rgba(145, 106, 255, 0.4);
+        }
+        
+        .form-input::placeholder {
+            color: rgba(255, 255, 255, 0.3);
+        }
+        
+        .form-row {
+            display: flex;
+            gap: 8px;
+        }
+        
+        .form-row .form-input {
+            flex: 1;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, rgba(145, 106, 255, 0.3), rgba(100, 80, 200, 0.3));
+            border: 1px solid rgba(145, 106, 255, 0.5);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 500;
+            transition: all 0.2s;
+            width: 100%;
+        }
+        
+        .btn-primary:hover {
+            background: linear-gradient(135deg, rgba(145, 106, 255, 0.4), rgba(100, 80, 200, 0.4));
+            transform: translateY(-1px);
+        }
+        
+        .btn-danger {
+            background: rgba(255, 107, 107, 0.2);
+            border: 1px solid rgba(255, 107, 107, 0.4);
+            color: #FF6B6B;
+            padding: 4px 8px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 11px;
+            transition: all 0.2s;
+        }
+        
+        .btn-danger:hover {
+            background: rgba(255, 107, 107, 0.3);
+            color: white;
+        }
+        
+        .entity-list {
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        
+        .entity-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 6px;
+            margin-bottom: 4px;
+        }
+        
+        .entity-info {
+            flex: 1;
+        }
+        
+        .entity-name {
+            font-size: 13px;
+            font-weight: 500;
+            color: white;
+        }
+        
+        .entity-details {
+            font-size: 11px;
+            color: rgba(255, 255, 255, 0.5);
+        }
+        
+        .entity-type-badge {
+            display: inline-block;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-size: 10px;
+            font-weight: 500;
+            margin-left: 4px;
+        }
+        
+        .badge-entity { background: rgba(79, 195, 247, 0.2); color: #4FC3F7; }
+        .badge-project { background: rgba(255, 107, 107, 0.2); color: #FF6B6B; }
+        .badge-potential { background: rgba(177, 156, 217, 0.2); color: #B19CD9; }
+        
+        /* Edit Interface */
+        #edit-interface {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 200;
+            background: linear-gradient(135deg, rgba(26, 26, 46, 0.98), rgba(10, 10, 10, 0.98));
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(145, 106, 255, 0.3);
+            border-radius: 12px;
+            padding: 20px;
+            min-width: 400px;
+            max-width: 90vw;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6);
+            display: none;
+        }
+        
+        #edit-interface.show {
+            display: block;
+        }
+        
+        .edit-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .edit-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #916AFF;
+        }
+        
+        .close-btn {
+            background: rgba(255, 107, 107, 0.2);
+            border: 1px solid rgba(255, 107, 107, 0.4);
+            color: #FF6B6B;
+            padding: 6px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: all 0.2s;
+        }
+        
+        .close-btn:hover {
+            background: rgba(255, 107, 107, 0.3);
+            color: white;
+        }
+        
+        .edit-form-row {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+        
+        .edit-form-row .form-group {
+            flex: 1;
+            margin-bottom: 0;
+        }
+        
+        .edit-buttons {
+            display: flex;
+            gap: 8px;
+            margin-top: 16px;
+        }
+        
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: rgba(255, 255, 255, 0.7);
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 500;
+            transition: all 0.2s;
+            flex: 1;
+        }
+        
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.15);
+            color: white;
+        }
+        
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 199;
+            display: none;
+        }
+        
+        .overlay.show {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <!-- Search Bar -->
+    <div id="search-container">
+        <input type="text" id="search-input" placeholder="Search entities..." />
+    </div>
+    
+    <!-- Management Toggle -->
+    <button id="management-toggle" onclick="toggleManagementPanel()">⚙️ Manage</button>
+    
+    
+    <!-- View Controls -->
+    <div id="view-controls" class="ui-panel">
+        <button class="view-btn active" onclick="setOrbitView()" id="orbit-btn">
+            <span>🌐</span> Orbit
+        </button>
+        <button class="view-btn" onclick="setTopView()" id="top-btn">
+            <span>📍</span> Top
+        </button>
+        <button class="view-btn" onclick="setIsometricView()" id="iso-btn">
+            <span>◳</span> Isometric
+        </button>
+        <button class="view-btn" onclick="setBottomView()" id="bottom-btn">
+            <span>⬇️</span> Bottom
+        </button>
+    </div>
+    
+    <!-- Entity Management Panel -->
+    <div id="entity-management" class="ui-panel">
+        <div class="management-section">
+            <div class="section-title">
+                <span>➕</span> Add New Entity
+            </div>
+            <form id="add-entity-form">
+                <div class="form-group">
+                    <label class="form-label">Name</label>
+                    <input type="text" class="form-input" id="entity-name" placeholder="Entity name" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Description</label>
+                    <input type="text" class="form-input" id="entity-description" placeholder="Brief description" required>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Service</label>
+                        <select class="form-select" id="entity-service" required>
+                            <option value="">Select service...</option>
+                            <option value="core">Core Infrastructure</option>
+                            <option value="partner">Strategic Partners</option>
+                            <option value="healthcare">Healthcare</option>
+                            <option value="fintech">FinTech</option>
+                            <option value="home-services">Home Services</option>
+                            <option value="missions">Non-Profit</option>
+                            <option value="client">Clients</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Layer</label>
+                        <select class="form-select" id="entity-layer" required>
+                            <option value="">Select layer...</option>
+                            <option value="0">Core (0-20)</option>
+                            <option value="1">Partners (20-30)</option>
+                            <option value="2">Platforms (30-45)</option>
+                            <option value="3">Applications (45-60)</option>
+                            <option value="4">Clients (60-75)</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Angle (0-360)</label>
+                        <input type="number" class="form-input" id="entity-angle" placeholder="0" min="0" max="360" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Radius (0-1)</label>
+                        <input type="number" class="form-input" id="entity-radius" placeholder="0.5" min="0" max="1" step="0.1" required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>
+                        <input type="checkbox" id="entity-is-project"> Project
+                    </label>
+                    <label style="margin-left: 16px;">
+                        <input type="checkbox" id="entity-is-potential"> Potential Client
+                    </label>
+                </div>
+                <button type="submit" class="btn-primary">Add Entity</button>
+            </form>
+        </div>
+        
+        <div class="management-section">
+            <div class="section-title">
+                <span>📋</span> Manage Entities
+            </div>
+            <div class="entity-list" id="entity-list">
+                <!-- Entities will be populated here -->
+            </div>
+        </div>
+    </div>
+    
+    <!-- Edit Interface Overlay -->
+    <div id="edit-overlay" class="overlay" onclick="closeEditInterface()"></div>
+    
+    <!-- Edit Interface -->
+    <div id="edit-interface">
+        <div class="edit-header">
+            <div class="edit-title">Edit Entity</div>
+            <button class="close-btn" onclick="closeEditInterface()">✕</button>
+        </div>
+        <form id="edit-entity-form">
+            <div class="form-group">
+                <label class="form-label">Name</label>
+                <input type="text" class="form-input" id="edit-entity-name" required>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Description</label>
+                <input type="text" class="form-input" id="edit-entity-description" required>
+            </div>
+            <div class="edit-form-row">
+                <div class="form-group">
+                    <label class="form-label">Service</label>
+                    <select class="form-select" id="edit-entity-service" required>
+                        <option value="core">Core Infrastructure</option>
+                        <option value="partner">Strategic Partners</option>
+                        <option value="healthcare">Healthcare</option>
+                        <option value="fintech">FinTech</option>
+                        <option value="home-services">Home Services</option>
+                        <option value="missions">Non-Profit</option>
+                        <option value="client">Clients</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Layer</label>
+                    <select class="form-select" id="edit-entity-layer" required>
+                        <option value="0">Core (0-20)</option>
+                        <option value="1">Partners (20-30)</option>
+                        <option value="2">Platforms (30-45)</option>
+                        <option value="3">Applications (45-60)</option>
+                        <option value="4">Clients (60-75)</option>
+                    </select>
+                </div>
+            </div>
+            <div class="edit-form-row">
+                <div class="form-group">
+                    <label class="form-label">Angle (0-360)</label>
+                    <input type="number" class="form-input" id="edit-entity-angle" min="0" max="360" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Radius (0-1)</label>
+                    <input type="number" class="form-input" id="edit-entity-radius" min="0" max="1" step="0.1" required>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>
+                    <input type="checkbox" id="edit-entity-is-project"> Project
+                </label>
+                <label style="margin-left: 16px;">
+                    <input type="checkbox" id="edit-entity-is-potential"> Potential Client
+                </label>
+            </div>
+            <div class="edit-buttons">
+                <button type="button" class="btn-secondary" onclick="closeEditInterface()">Cancel</button>
+                <button type="submit" class="btn-primary">Save Changes</button>
+            </div>
+        </form>
+    </div>
+    
+    <!-- Info Panel -->
+    <div id="info-panel" class="ui-panel">
+        <div class="panel-title">
+            <span>⚡</span> NineOneSix Ecosystem (3D Torus)
+        </div>
+        <div style="color: rgba(255, 255, 255, 0.6); font-size: 13px; line-height: 1.5;">
+            Interactive visualization of interconnected business platforms and services
+        </div>
+        <div class="stats-grid">
+            <div class="stat-item">
+                <div class="stat-value" id="entity-count">0</div>
+                <div class="stat-label">Entities</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="connection-count">0</div>
+                <div class="stat-label">Connections</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="layer-count">4</div>
+                <div class="stat-label">Layers</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="sector-count">8</div>
+                <div class="stat-label">Sectors</div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Legend -->
+    <div id="legend" class="ui-panel">
+        <div class="legend-title">Service Layers (Click to Toggle)</div>
+        <div class="legend-item active" onclick="toggleService('core-infrastructure')" id="legend-core-infrastructure">
+            <div class="legend-color" style="background: #916AFF;"></div>
+            <span>Core Infrastructure</span>
+        </div>
+        <div class="legend-item active" onclick="toggleService('strategic-partners')" id="legend-strategic-partners">
+            <div class="legend-color" style="background: #FF6B35;"></div>
+            <span>Strategic Partners</span>
+        </div>
+        <div class="legend-item active" onclick="toggleService('healthcare')" id="legend-healthcare">
+            <div class="legend-color" style="background: #FF1744;"></div>
+            <span>Healthcare</span>
+        </div>
+        <div class="legend-item active" onclick="toggleService('fintech')" id="legend-fintech">
+            <div class="legend-color" style="background: #00E676;"></div>
+            <span>FinTech</span>
+        </div>
+        <div class="legend-item active" onclick="toggleService('home-services')" id="legend-home-services">
+            <div class="legend-color" style="background: #FFD600;"></div>
+            <span>Home Services</span>
+        </div>
+        <div class="legend-item active" onclick="toggleService('non-profit')" id="legend-non-profit">
+            <div class="legend-color" style="background: #00BCD4;"></div>
+            <span>Non-Profit</span>
+        </div>
+        <div class="legend-item active" onclick="toggleService('clients')" id="legend-clients">
+            <div class="legend-color" style="background: #9C27B0;"></div>
+            <span>Clients</span>
+        </div>
+        <div style="margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, 0.1);">
+            <div class="legend-title" style="font-size: 12px; margin-bottom: 8px;">Visual Types</div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: #00BCD4;"></div>
+                <span>Entities (Solid)</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: repeating-linear-gradient(45deg, #00BCD4, #00BCD4 4px, rgba(0,0,0,0.3) 4px, rgba(0,0,0,0.3) 8px);"></div>
+                <span>Projects (Striped)</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: #9C27B0; position: relative;">
+                    <div style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-image: radial-gradient(circle, black 1px, transparent 1px); background-size: 8px 8px;"></div>
+                </div>
+                <span>Potential Clients (Black Dots)</span>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Controls -->
+    <div id="controls" class="ui-panel">
+        <button class="control-btn active" onclick="toggleConnections()" id="connections-btn">Connections</button>
+        <button class="control-btn active" onclick="toggleLabels()" id="labels-btn">Labels</button>
+        <button class="control-btn" onclick="toggleGrid()" id="grid-btn">Grid</button>
+        <button class="control-btn active" onclick="toggleUpperBands()" id="upper-bands-btn">Upper Bands</button>
+        <button class="control-btn active" onclick="toggleLowerBands()" id="lower-bands-btn">Lower Bands</button>
+        <button class="control-btn active" onclick="toggleUpperBandRings()" id="upper-rings-btn">Upper Rings</button>
+        <button class="control-btn active" onclick="toggleUpperBandContents()" id="upper-contents-btn">Upper Contents</button>
+        <button class="control-btn active" onclick="toggleLowerBandRings()" id="lower-rings-btn">Lower Rings</button>
+        <button class="control-btn active" onclick="toggleLowerBandContents()" id="lower-contents-btn">Lower Contents</button>
+        <button class="control-btn active" onclick="toggleCrossBandConnections()" id="cross-band-connections-btn">Cross-Band Connections</button>
+        <button class="control-btn" onclick="resetView()">Reset</button>
+    </div>
+    
+    <!-- Hover Tooltip -->
+    <div id="hover-tooltip"></div>
+    
+    <!-- Main Canvas -->
+    <div id="canvas-container"></div>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script>
+        // Global state
+        let scene, camera, renderer, controls, raycaster, mouse;
+        let currentView = 'orbit';
+        let connectionsEnabled = true;
+        let labelsEnabled = true;
+        let gridEnabled = false;
+        
+        // Service layer visibility state
+        const serviceVisibility = {
+            'core-infrastructure': true,
+            'strategic-partners': true,
+            'healthcare': true,
+            'fintech': true,
+            'home-services': true,
+            'non-profit': true,
+            'clients': true
+        };
+        
+        // Band visibility state
+        const bandVisibility = {
+            'upper': true,
+            'lower': true
+        };
+        
+        // Separate visibility states for bands and contents
+        const upperBandVisibility = {
+            'bands': true,
+            'contents': true
+        };
+        
+        const lowerBandVisibility = {
+            'bands': true,
+            'contents': true
+        };
+        
+        // Cross-band connection visibility
+        let crossBandConnectionsEnabled = true;
+        
+        // Data structures
+        const entities = {};
+        const entityMeshes = [];
+        const connectionLines = [];
+        const labels = [];
+        const rings = [];
+        const gridLines = [];
+        const layerRings = [];
+        const serviceEntities = {
+            'core-infrastructure': [],
+            'strategic-partners': [],
+            'healthcare': [],
+            'fintech': [],
+            'home-services': [],
+            'non-profit': [],
+            'clients': []
+        };
+        
+        // Complete ecosystem data from original
+        const ecosystemData = {
+            layers: [
+                {
+                    name: 'NineOneSix Core',
+                    radius: { inner: 0, outer: 20 },
+                    height: 20,
+                    color: 0x916AFF,
+                    entities: [
+                        { id: 'hearth', name: 'Hearth', description: 'Business architecture & tax planning', sector: 'core', angle: 0, radius: 0 },
+                        { id: 'anvil', name: 'Anvil', description: 'Business OS', sector: 'core', angle: 72, radius: 0.6 },
+                        { id: 'crucible', name: 'Crucible', description: 'Networking platform', sector: 'core', angle: 144, radius: 0.6 },
+                        { id: 'foundry', name: 'Foundry', description: 'Incubator/Accelerator', sector: 'core', angle: 216, radius: 0.6 },
+                        { id: 'forge', name: 'Forge', description: 'Business services', sector: 'core', angle: 288, radius: 0.6 }
+                    ]
+                },
+                {
+                    name: 'Strategic Partners',
+                    radius: { inner: 20, outer: 30 },
+                    height: 30,
+                    color: 0x4FC3F7,
+                    entities: [
+                        { id: 'tsg', name: 'TSG', description: 'Private investment firm', sector: 'partner', angle: 90, radius: 0.5 },
+                        { id: 'unified-missions', name: 'Unified Missions', description: 'Mission training & fundraising', sector: 'partner', angle: 270, radius: 0.5 }
+                    ]
+                },
+                {
+                    name: 'Industry Platforms',
+                    radius: { inner: 30, outer: 45 },
+                    height: 40,
+                    color: 0x666666,
+                    entities: [
+                        // Healthcare Sector
+                        { id: 'repharm', name: 'RePharm', description: 'Healthcare - Foundry graduate', sector: 'healthcare', angle: 10, radius: 0.5 },
+                        { id: 'lucepta', name: 'Lucepta', description: 'Healthcare - Foundry graduate', sector: 'healthcare', angle: 25, radius: 0.5 },
+                        { id: 'phs', name: 'PHS', description: 'Healthcare services', sector: 'healthcare', angle: 40, radius: 0.5 },
+                        { id: 'healthcare-network', name: 'Healthcare Network', description: 'Crucible network group', sector: 'healthcare', angle: 55, radius: 0.7 },
+                        
+                        // FinTech Sector
+                        { id: 'fintech-1', name: 'FinTech Infrastructure', description: 'Infrastructure for Anvil', sector: 'fintech', angle: 80, radius: 0.5 },
+                        { id: 'fintech-2', name: 'Payment Processing', description: 'Payment systems', sector: 'fintech', angle: 95, radius: 0.5 },
+                        { id: 'fintech-3', name: 'Banking Infrastructure', description: 'Banking systems', sector: 'fintech', angle: 110, radius: 0.5 },
+                        
+                        // Home Services Sector
+                        { id: 'housie', name: 'Housie', description: 'Home services - Foundry graduate', sector: 'home-services', angle: 140, radius: 0.5 },
+                        { id: 'home-services-network', name: 'Home Services Network', description: 'Crucible network group', sector: 'home-services', angle: 160, radius: 0.7 }
+                    ]
+                },
+                {
+                    name: 'Applications & Projects',
+                    radius: { inner: 45, outer: 60 },
+                    height: 50,
+                    color: 0x444444,
+                    entities: [
+                        // Missions Portfolio
+                        { id: 'ywam', name: 'YWAM', description: 'Mission organization', sector: 'missions', angle: 200, radius: 0.5 },
+                        { id: 'fulton', name: 'Fulton', description: 'Community initiative', sector: 'missions', angle: 215, radius: 0.5, isProject: true },
+                        { id: 'education', name: 'Education', description: 'Educational programs', sector: 'missions', angle: 230, radius: 0.5 },
+                        { id: 'rei', name: 'REI', description: 'Unified Missions project', sector: 'missions', angle: 245, radius: 0.5 },
+                        { id: 'ffcu', name: 'FFCU', description: 'Unified Missions project', sector: 'missions', angle: 260, radius: 0.5 },
+                        { id: 'college-missions', name: 'College Missions Training Program', description: 'Non-profit project', sector: 'missions', angle: 275, radius: 0.5, isProject: true },
+                        
+                        // Agriculture
+                        { id: 'cows-r-us', name: 'Cows-R-Us', description: 'Cattle farm - Community project', sector: 'agriculture', angle: 290, radius: 0.5 }
+                    ]
+                },
+                {
+                    name: 'Customers & Clients',
+                    radius: { inner: 60, outer: 75 },
+                    height: 60,
+                    color: 0x333333,
+                    entities: [
+                        // Direct Clients
+                        { id: 'lb', name: 'LB', description: 'Direct client - Uses Hearth', sector: 'client', angle: 320, radius: 0.5 },
+                        { id: 'critzer-cardani', name: 'Critzer Cardani', description: 'Potential client - Legal services', sector: 'client', angle: 340, radius: 0.5, isPotential: true }
+                    ]
+                },
+                // Mirrored layers for hourglass shape (below center) - reordered from smallest to largest
+                {
+                    name: 'Application Services',
+                    radius: { inner: 45, outer: 60 },
+                    height: -50,
+                    color: 0x444444,
+                    entities: [
+                        // Mission Services
+                        { id: 'ywam-services', name: 'Mission Programs', description: 'Mission training programs', sector: 'missions', angle: 200, radius: 0.3 },
+                        { id: 'fulton-services', name: 'Community Services', description: 'Community initiatives', sector: 'missions', angle: 215, radius: 0.3 },
+                        { id: 'education-services', name: 'Education', description: 'Educational programs', sector: 'missions', angle: 230, radius: 0.3 },
+                        { id: 'rei-services', name: 'REI Services', description: 'Mission project services', sector: 'missions', angle: 245, radius: 0.3 },
+                        { id: 'ffcu-services', name: 'FFCU Services', description: 'Mission project services', sector: 'missions', angle: 260, radius: 0.3 },
+                        { id: 'college-missions-services', name: 'Training Program', description: 'College mission training', sector: 'missions', angle: 275, radius: 0.3 },
+                        
+                        // Agriculture
+                        { id: 'cows-r-us-services', name: 'Cattle Services', description: 'Cattle farming services', sector: 'agriculture', angle: 290, radius: 0.3 }
+                    ]
+                },
+                {
+                    name: 'Platform Services',
+                    radius: { inner: 30, outer: 45 },
+                    height: -40,
+                    color: 0x666666,
+                    entities: [
+                        // Healthcare Services
+                        { id: 'repharm-services', name: 'Healthcare Solutions', description: 'Pharmaceutical services', sector: 'healthcare', angle: 10, radius: 0.3 },
+                        { id: 'lucepta-services', name: 'Medical Services', description: 'Healthcare delivery', sector: 'healthcare', angle: 25, radius: 0.3 },
+                        { id: 'phs-services', name: 'Health Services', description: 'Comprehensive healthcare', sector: 'healthcare', angle: 40, radius: 0.3 },
+                        { id: 'healthcare-network-services', name: 'Network Services', description: 'Healthcare networking', sector: 'healthcare', angle: 55, radius: 0.3 },
+                        
+                        // FinTech Services
+                        { id: 'fintech-1-services', name: 'Infrastructure', description: 'Financial infrastructure', sector: 'fintech', angle: 80, radius: 0.3 },
+                        { id: 'fintech-2-services', name: 'Payments', description: 'Payment processing', sector: 'fintech', angle: 95, radius: 0.3 },
+                        { id: 'fintech-3-services', name: 'Banking', description: 'Banking systems', sector: 'fintech', angle: 110, radius: 0.3 },
+                        
+                        // Home Services
+                        { id: 'housie-services', name: 'Home Solutions', description: 'Home service platform', sector: 'home-services', angle: 140, radius: 0.3 },
+                        { id: 'home-services-network-services', name: 'Service Network', description: 'Home services network', sector: 'home-services', angle: 160, radius: 0.3 }
+                    ]
+                },
+                {
+                    name: 'Partner Services',
+                    radius: { inner: 20, outer: 30 },
+                    height: -30,
+                    color: 0xFF6B35,
+                    entities: [
+                        { id: 'tsg-services', name: 'Investment', description: 'Private investment & funding', sector: 'partner', angle: 90, radius: 0.3 },
+                        { id: 'unified-missions-services', name: 'Mission Training', description: 'Training & fundraising support', sector: 'partner', angle: 270, radius: 0.3 }
+                    ]
+                },
+                {
+                    name: 'Core Services',
+                    radius: { inner: 0, outer: 20 },
+                    height: -20,
+                    color: 0x916AFF,
+                    entities: [
+                        { id: 'hearth-services', name: 'Business Architecture', description: 'Tax planning & business structure', sector: 'core', angle: 0, radius: 0.3 },
+                        
+                        // HEARTH Detailed Services
+                        { id: 'hearth-tax-planning', name: 'Tax Planning', description: 'HEARTH tax planning services', sector: 'core', angle: 12, radius: 0.5 },
+                        { id: 'hearth-business-structure', name: 'Business Structure', description: 'HEARTH business structure consulting', sector: 'core', angle: 24, radius: 0.5 },
+                        { id: 'hearth-compliance', name: 'Compliance', description: 'HEARTH compliance services', sector: 'core', angle: 36, radius: 0.5 },
+                        { id: 'hearth-financial-planning', name: 'Financial Planning', description: 'HEARTH financial planning', sector: 'core', angle: 48, radius: 0.5 },
+                        { id: 'hearth-legal-consulting', name: 'Legal Consulting', description: 'HEARTH legal consulting', sector: 'core', angle: 60, radius: 0.5 },
+                        { id: 'anvil-services', name: 'Business OS', description: 'Operating system for businesses', sector: 'core', angle: 72, radius: 0.3 },
+                        
+                        // ANVIL Detailed Services
+                        { id: 'anvil-platform', name: 'Platform Management', description: 'ANVIL platform services', sector: 'core', angle: 84, radius: 0.5 },
+                        { id: 'anvil-integration', name: 'System Integration', description: 'ANVIL system integration', sector: 'core', angle: 96, radius: 0.5 },
+                        { id: 'anvil-automation', name: 'Process Automation', description: 'ANVIL process automation', sector: 'core', angle: 108, radius: 0.5 },
+                        { id: 'anvil-analytics', name: 'Business Analytics', description: 'ANVIL business analytics', sector: 'core', angle: 120, radius: 0.5 },
+                        { id: 'anvil-workflow', name: 'Workflow Management', description: 'ANVIL workflow management', sector: 'core', angle: 132, radius: 0.5 },
+                        { id: 'crucible-services', name: 'Networking', description: 'Professional networking platform', sector: 'core', angle: 144, radius: 0.3 },
+                        
+                        // CRUCIBLE Detailed Services
+                        { id: 'crucible-networking', name: 'Professional Networking', description: 'CRUCIBLE networking services', sector: 'core', angle: 156, radius: 0.5 },
+                        { id: 'crucible-community', name: 'Community Building', description: 'CRUCIBLE community building', sector: 'core', angle: 168, radius: 0.5 },
+                        { id: 'crucible-events', name: 'Event Management', description: 'CRUCIBLE event management', sector: 'core', angle: 180, radius: 0.5 },
+                        { id: 'crucible-mentorship', name: 'Mentorship', description: 'CRUCIBLE mentorship programs', sector: 'core', angle: 192, radius: 0.5 },
+                        { id: 'crucible-collaboration', name: 'Collaboration Tools', description: 'CRUCIBLE collaboration tools', sector: 'core', angle: 204, radius: 0.5 },
+                        { id: 'foundry-services', name: 'Incubation', description: 'Startup acceleration services', sector: 'core', angle: 216, radius: 0.3 },
+                        
+                        // FOUNDRY Detailed Services
+                        { id: 'foundry-incubation', name: 'Startup Incubation', description: 'FOUNDRY startup incubation', sector: 'core', angle: 228, radius: 0.5 },
+                        { id: 'foundry-acceleration', name: 'Acceleration Programs', description: 'FOUNDRY acceleration programs', sector: 'core', angle: 240, radius: 0.5 },
+                        { id: 'foundry-funding', name: 'Funding Support', description: 'FOUNDRY funding support', sector: 'core', angle: 252, radius: 0.5 },
+                        { id: 'foundry-mentorship', name: 'Startup Mentorship', description: 'FOUNDRY startup mentorship', sector: 'core', angle: 264, radius: 0.5 },
+                        { id: 'foundry-resources', name: 'Resource Access', description: 'FOUNDRY resource access', sector: 'core', angle: 276, radius: 0.5 },
+                        { id: 'forge-services', name: 'Business Services', description: 'Comprehensive business support', sector: 'core', angle: 288, radius: 0.3 },
+                        
+                        // FORGE Detailed Services
+                        { id: 'forge-marketing', name: 'Marketing', description: 'FORGE marketing services', sector: 'core', angle: 300, radius: 0.5 },
+                        { id: 'forge-operations', name: 'Operations', description: 'FORGE operations management', sector: 'core', angle: 312, radius: 0.5 },
+                        { id: 'forge-bookkeeping', name: 'Bookkeeping', description: 'FORGE bookkeeping services', sector: 'core', angle: 324, radius: 0.5 },
+                        { id: 'forge-accounting', name: 'Accounting', description: 'FORGE accounting services', sector: 'core', angle: 336, radius: 0.5 },
+                        { id: 'forge-software-dev', name: 'Software Development', description: 'FORGE software development', sector: 'core', angle: 348, radius: 0.5 },
+                        { id: 'forge-it-management', name: 'IT Management', description: 'FORGE IT management services', sector: 'core', angle: 360, radius: 0.5 }
+                    ]
+                }
+            ],
+            connections: [
+                // Core mesh
+                { from: 'hearth', to: 'anvil', type: 'data', strength: 0.9 },
+                { from: 'hearth', to: 'crucible', type: 'data', strength: 0.9 },
+                { from: 'hearth', to: 'foundry', type: 'services', strength: 0.8 },
+                { from: 'hearth', to: 'forge', type: 'services', strength: 0.8 },
+                { from: 'anvil', to: 'crucible', type: 'data', strength: 0.7 },
+                { from: 'foundry', to: 'forge', type: 'services', strength: 0.8 },
+                
+                // Strategic partnerships
+                { from: 'hearth', to: 'tsg', type: 'financial', strength: 1.0 },
+                { from: 'tsg', to: 'foundry', type: 'financial', strength: 0.9 },
+                { from: 'foundry', to: 'unified-missions', type: 'services', strength: 0.6 },
+                
+                // Foundry graduates
+                { from: 'foundry', to: 'repharm', type: 'services', strength: 0.9 },
+                { from: 'foundry', to: 'lucepta', type: 'services', strength: 0.9 },
+                { from: 'foundry', to: 'housie', type: 'services', strength: 0.9 },
+                { from: 'foundry', to: 'cows-r-us', type: 'services', strength: 0.9 },
+                
+                // Healthcare connections
+                { from: 'repharm', to: 'hearth', type: 'data', strength: 0.7 },
+                { from: 'lucepta', to: 'anvil', type: 'data', strength: 0.7 },
+                { from: 'phs', to: 'forge', type: 'services', strength: 0.8 },
+                { from: 'crucible', to: 'healthcare-network', type: 'data', strength: 0.9 },
+                
+                // FinTech infrastructure
+                { from: 'tsg', to: 'fintech-1', type: 'financial', strength: 0.8 },
+                { from: 'fintech-1', to: 'anvil', type: 'data', strength: 0.9 },
+                
+                // Home Services
+                { from: 'crucible', to: 'home-services-network', type: 'data', strength: 0.9 },
+                { from: 'home-services-network', to: 'housie', type: 'services', strength: 0.8 },
+                
+                // Missions connections
+                { from: 'unified-missions', to: 'ywam', type: 'services', strength: 0.8 },
+                { from: 'unified-missions', to: 'education', type: 'services', strength: 0.8 },
+                { from: 'unified-missions', to: 'college-missions', type: 'services', strength: 0.9 },
+                { from: 'ywam', to: 'fulton', type: 'community', strength: 0.9 },
+                { from: 'ywam', to: 'cows-r-us', type: 'community', strength: 0.7 },
+                { from: 'college-missions', to: 'ywam', type: 'services', strength: 0.8 },
+                
+                // Client connections
+                { from: 'lb', to: 'hearth', type: 'data', strength: 0.9 },
+                { from: 'critzer-cardani', to: 'hearth', type: 'data', strength: 0.6 },
+                
+                // HEARTH service connections
+                { from: 'hearth', to: 'hearth-tax-planning', type: 'services', strength: 0.9 },
+                { from: 'hearth', to: 'hearth-business-structure', type: 'services', strength: 0.9 },
+                { from: 'hearth', to: 'hearth-compliance', type: 'services', strength: 0.9 },
+                { from: 'hearth', to: 'hearth-financial-planning', type: 'services', strength: 0.9 },
+                { from: 'hearth', to: 'hearth-legal-consulting', type: 'services', strength: 0.9 },
+                
+                // ANVIL service connections
+                { from: 'anvil', to: 'anvil-platform', type: 'services', strength: 0.9 },
+                { from: 'anvil', to: 'anvil-integration', type: 'services', strength: 0.9 },
+                { from: 'anvil', to: 'anvil-automation', type: 'services', strength: 0.9 },
+                { from: 'anvil', to: 'anvil-analytics', type: 'services', strength: 0.9 },
+                { from: 'anvil', to: 'anvil-workflow', type: 'services', strength: 0.9 },
+                
+                // CRUCIBLE service connections
+                { from: 'crucible', to: 'crucible-networking', type: 'services', strength: 0.9 },
+                { from: 'crucible', to: 'crucible-community', type: 'services', strength: 0.9 },
+                { from: 'crucible', to: 'crucible-events', type: 'services', strength: 0.9 },
+                { from: 'crucible', to: 'crucible-mentorship', type: 'services', strength: 0.9 },
+                { from: 'crucible', to: 'crucible-collaboration', type: 'services', strength: 0.9 },
+                
+                // FOUNDRY service connections
+                { from: 'foundry', to: 'foundry-incubation', type: 'services', strength: 0.9 },
+                { from: 'foundry', to: 'foundry-acceleration', type: 'services', strength: 0.9 },
+                { from: 'foundry', to: 'foundry-funding', type: 'services', strength: 0.9 },
+                { from: 'foundry', to: 'foundry-mentorship', type: 'services', strength: 0.9 },
+                { from: 'foundry', to: 'foundry-resources', type: 'services', strength: 0.9 },
+                
+                // FORGE service connections
+                { from: 'forge', to: 'forge-marketing', type: 'services', strength: 0.9 },
+                { from: 'forge', to: 'forge-operations', type: 'services', strength: 0.9 },
+                { from: 'forge', to: 'forge-bookkeeping', type: 'services', strength: 0.9 },
+                { from: 'forge', to: 'forge-accounting', type: 'services', strength: 0.9 },
+                { from: 'forge', to: 'forge-software-dev', type: 'services', strength: 0.9 },
+                { from: 'forge', to: 'forge-it-management', type: 'services', strength: 0.9 }
+            ]
+        };
+        
+        const sectorColors = {
+            core: 0x916AFF,        // Purple - Core Infrastructure
+            partner: 0xFF6B35,     // Orange - Strategic Partners  
+            healthcare: 0xFF1744,  // Red - Healthcare
+            fintech: 0x00E676,     // Green - FinTech
+            'home-services': 0xFFD600, // Yellow - Home Services
+            missions: 0x00BCD4,    // Cyan - Non-Profit
+            agriculture: 0x8BC34A, // Light Green - Agriculture
+            client: 0x9C27B0      // Magenta - Clients
+        };
+        
+        // Initialize
+        function init() {
+            setupScene();
+            createTorus();
+            createRings();
+            createEntities();
+            createConnections();
+            setupControls();
+            setupInteractions();
+            animate();
+            
+            // Update stats
+            document.getElementById('entity-count').textContent = Object.keys(entities).length;
+            document.getElementById('connection-count').textContent = ecosystemData.connections.length;
+        }
+        
+        function setupScene() {
+            scene = new THREE.Scene();
+            scene.fog = new THREE.FogExp2(0x0a0a0a, 0.0015);
+            
+            camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.set(60, 20, 60);
+            
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            document.getElementById('canvas-container').appendChild(renderer.domElement);
+            
+            // Orbit controls
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.05;
+            controls.maxPolarAngle = Math.PI; // Allow full 360° rotation
+            controls.minDistance = 20;
+            controls.maxDistance = 200;
+            controls.target.set(0, 0, 0); // Center the target for hourglass
+            
+            raycaster = new THREE.Raycaster();
+            mouse = new THREE.Vector2();
+            
+            // Lighting
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.4);
+            scene.add(ambientLight);
+            
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 0.6);
+            directionalLight.position.set(50, 100, 50);
+            directionalLight.castShadow = true;
+            directionalLight.shadow.camera.near = 0.1;
+            directionalLight.shadow.camera.far = 200;
+            directionalLight.shadow.camera.left = -100;
+            directionalLight.shadow.camera.right = 100;
+            directionalLight.shadow.camera.top = 100;
+            directionalLight.shadow.camera.bottom = -100;
+            scene.add(directionalLight);
+            
+            // Accent lights
+            const purpleLight = new THREE.PointLight(0x916AFF, 0.3, 50);
+            purpleLight.position.set(0, 20, 0);
+            scene.add(purpleLight);
+            
+            const cyanLight = new THREE.PointLight(0x4FC3F7, 0.2, 40);
+            cyanLight.position.set(20, 15, 20);
+            scene.add(cyanLight);
+        }
+        
+        function createTorus() {
+            // Calculate the center point between the two purple core bands
+            // Upper purple core is at height 20, lower purple core is at height -20
+            // So the center is at height 0, which is perfect
+            
+            // Calculate the radius needed to wrap around the outermost bands
+            // The outermost bands have radius 75, so we need a torus radius of about 85-90
+            const torusRadius = 90;
+            const torusThickness = 12;
+            
+            // Create the main translucent torus that encapsulates the entire visualization
+            const torusGeometry = new THREE.TorusGeometry(torusRadius, torusThickness, 16, 100);
+            const torusMaterial = new THREE.MeshPhongMaterial({
+                color: 0x916AFF,
+                transparent: true,
+                opacity: 0.12,
+                emissive: 0x916AFF,
+                emissiveIntensity: 0.08,
+                side: THREE.DoubleSide
+            });
+            
+            const torus = new THREE.Mesh(torusGeometry, torusMaterial);
+            torus.rotation.x = Math.PI / 2; // Rotate to be horizontal
+            torus.position.y = 0; // Center vertically on the purple bands
+            torus.castShadow = true;
+            torus.receiveShadow = true;
+            scene.add(torus);
+            
+            // Add inner glow effect - positioned closer to the core
+            const innerTorusGeometry = new THREE.TorusGeometry(torusRadius - 5, 3, 8, 100);
+            const innerTorusMaterial = new THREE.MeshBasicMaterial({
+                color: 0x916AFF,
+                transparent: true,
+                opacity: 0.25,
+                emissive: 0x916AFF,
+                emissiveIntensity: 0.15
+            });
+            
+            const innerTorus = new THREE.Mesh(innerTorusGeometry, innerTorusMaterial);
+            innerTorus.rotation.x = Math.PI / 2;
+            innerTorus.position.y = 0;
+            scene.add(innerTorus);
+            
+            // Add outer glow effect - positioned at the outer edge
+            const outerTorusGeometry = new THREE.TorusGeometry(torusRadius + 5, 2, 8, 100);
+            const outerTorusMaterial = new THREE.MeshBasicMaterial({
+                color: 0x4FC3F7,
+                transparent: true,
+                opacity: 0.18,
+                emissive: 0x4FC3F7,
+                emissiveIntensity: 0.12
+            });
+            
+            const outerTorus = new THREE.Mesh(outerTorusGeometry, outerTorusMaterial);
+            outerTorus.rotation.x = Math.PI / 2;
+            outerTorus.position.y = 0;
+            scene.add(outerTorus);
+            
+            // Add a subtle center ring to highlight the purple core bands
+            const centerRingGeometry = new THREE.TorusGeometry(25, 1, 8, 100);
+            const centerRingMaterial = new THREE.MeshBasicMaterial({
+                color: 0x916AFF,
+                transparent: true,
+                opacity: 0.4,
+                emissive: 0x916AFF,
+                emissiveIntensity: 0.3
+            });
+            
+            const centerRing = new THREE.Mesh(centerRingGeometry, centerRingMaterial);
+            centerRing.rotation.x = Math.PI / 2;
+            centerRing.position.y = 0;
+            scene.add(centerRing);
+        }
+        
+        function createRings() {
+            // Create 3D torus structure with layers distributed around the cross-section
+            const torusRadius = 60; // Main torus radius
+            const torusThickness = 40; // Thickness of the torus
+            
+            ecosystemData.layers.forEach((layer, index) => {
+                // Map layer radius to torus cross-section position
+                // Inner layers (small radius) go to inner edge of torus
+                // Outer layers (large radius) go to outer edge of torus
+                const layerRadius = (layer.radius.inner + layer.radius.outer) / 2;
+                const maxRadius = 75; // Maximum radius from original
+                const normalizedRadius = layerRadius / maxRadius; // 0 to 1
+                
+                // Map to torus cross-section (from inner to outer edge)
+                const crossSectionRadius = (torusThickness / 2) * normalizedRadius;
+                
+                // Create torus ring for this layer
+                const ringGeometry = new THREE.TorusGeometry(
+                    torusRadius, 
+                    crossSectionRadius * 0.8, // Ring thickness
+                    8, 
+                    64
+                );
+                
+                const ringMaterial = new THREE.MeshPhongMaterial({
+                    color: layer.color,
+                    transparent: true,
+                    opacity: 0.3,
+                    emissive: layer.color,
+                    emissiveIntensity: 0.15,
+                    side: THREE.DoubleSide
+                });
+                
+                const ring = new THREE.Mesh(ringGeometry, ringMaterial);
+                ring.rotation.x = Math.PI / 2; // Horizontal orientation
+                ring.position.y = 0; // All rings at same height
+                ring.receiveShadow = true;
+                ring.castShadow = true;
+                ring.userData = { 
+                    layerIndex: index, 
+                    layerName: layer.name, 
+                    isLowerBand: layer.height < 0,
+                    crossSectionRadius: crossSectionRadius
+                };
+                rings.push(ring);
+                layerRings.push(ring);
+                scene.add(ring);
+                
+                // Add glowing edge for definition
+                const edgeGeometry = new THREE.TorusGeometry(
+                    torusRadius, 
+                    crossSectionRadius * 0.2, 
+                    8, 
+                    64
+                );
+                const edgeMaterial = new THREE.MeshBasicMaterial({
+                    color: layer.color,
+                    emissive: layer.color,
+                    emissiveIntensity: 0.4,
+                    transparent: true,
+                    opacity: 0.6
+                });
+                
+                const edge = new THREE.Mesh(edgeGeometry, edgeMaterial);
+                edge.rotation.x = Math.PI / 2;
+                edge.position.y = 0;
+                edge.userData = { 
+                    layerIndex: index, 
+                    layerName: layer.name, 
+                    isLowerBand: layer.height < 0, 
+                    isRingElement: true,
+                    crossSectionRadius: crossSectionRadius
+                };
+                scene.add(edge);
+                layerRings.push(edge);
+            });
+        }
+        
+        function positionInRing(angle, radius, layer) {
+            // Position entities along the torus path
+            const torusRadius = 60;
+            const torusThickness = 40;
+            
+            // Map layer radius to torus cross-section position
+            const layerRadius = (layer.radius.inner + layer.radius.outer) / 2;
+            const maxRadius = 75;
+            const normalizedRadius = layerRadius / maxRadius;
+            const crossSectionRadius = (torusThickness / 2) * normalizedRadius;
+            
+            // Calculate position along torus path
+            const radians = (angle * Math.PI) / 180;
+            const torusAngle = radians;
+            
+            // Position on the torus surface
+            const x = Math.cos(torusAngle) * (torusRadius + crossSectionRadius * Math.cos(radians * 0.5));
+            const z = Math.sin(torusAngle) * (torusRadius + crossSectionRadius * Math.cos(radians * 0.5));
+            const y = crossSectionRadius * Math.sin(radians * 0.5);
+            
+            return { x, y, z };
+        }
+        
+        function createEntities() {
+            ecosystemData.layers.forEach((layer, layerIndex) => {
+                layer.entities.forEach(entity => {
+                    const serviceKey = getServiceKey(entity.sector);
+                    const pos = positionInRing(entity.angle, entity.radius, layer);
+                    
+                    // Calculate height based on connections - more connections = taller
+                    const connectionCount = ecosystemData.connections.filter(c =>
+                        c.from === entity.id || c.to === entity.id
+                    ).length;
+                    // Base height of 2, plus 1.5 units per connection, with a max of 15
+                    const height = Math.min(2 + connectionCount * 1.5, 15);
+                    
+                    // Create sleek cylinder with appropriate diameter based on layer
+                    // Service entities (negative height) are smaller
+                    const isServiceEntity = layer.height < 0;
+                    const baseDiameter = isServiceEntity ? 1.5 : // Service entities smaller
+                                        layerIndex === 0 ? 3.5 : // Core entities larger
+                                        layerIndex === 1 ? 3.0 : // Partners
+                                        layerIndex === 2 ? 2.5 : // Platforms
+                                        layerIndex === 3 ? 2.0 : // Applications
+                                        2.0; // Clients
+                    
+                    const geometry = new THREE.CylinderGeometry(
+                        baseDiameter * 0.9, // top
+                        baseDiameter, // bottom
+                        height,
+                        8 // segments for performance
+                    );
+                    
+                    // Use different materials based on entity type
+                    let material;
+                    if (entity.isProject) {
+                        material = createStripedMaterial(sectorColors[entity.sector]);
+                    } else if (entity.isPotential) {
+                        material = createPotentialClientMaterial(sectorColors[entity.sector]);
+                    } else {
+                        material = new THREE.MeshPhongMaterial({
+                            color: sectorColors[entity.sector],
+                            emissive: sectorColors[entity.sector],
+                            emissiveIntensity: 0.05
+                        });
+                    }
+                    
+                    const mesh = new THREE.Mesh(geometry, material);
+                    // Position entities along the torus path
+                    mesh.position.set(pos.x, pos.y + height/2, pos.z);
+                    
+                    mesh.castShadow = true;
+                    mesh.receiveShadow = true;
+                    mesh.userData = { ...entity, connections: connectionCount, isLowerBand: layer.height < 0 };
+                    
+                    // Add subtle glow
+                    const glowGeometry = new THREE.CylinderGeometry(
+                        baseDiameter * 1.1, 
+                        baseDiameter * 1.2, 
+                        height * 0.9, 
+                        8
+                    );
+                    const glowMaterial = new THREE.MeshBasicMaterial({
+                        color: sectorColors[entity.sector],
+                        transparent: true,
+                        opacity: 0.1
+                    });
+                    const glow = new THREE.Mesh(glowGeometry, glowMaterial);
+                    mesh.add(glow);
+                    
+                    // Create label
+                    const label = createLabel(entity.name, sectorColors[entity.sector]);
+                    // Position labels above entities along torus path
+                    label.position.set(pos.x, pos.y + height/2 + 2, pos.z);
+                    
+                    // Label orientation is handled dynamically in the animate function
+                    // based on camera position
+                    
+                    mesh.add(label);
+                    labels.push(label);
+                    
+                    entities[entity.id] = {
+                        mesh: mesh,
+                        data: entity,
+                        layer: layer,
+                        label: label,
+                        serviceKey: serviceKey
+                    };
+                    entityMeshes.push(mesh);
+                    serviceEntities[serviceKey].push(mesh);
+                    scene.add(mesh);
+                });
+            });
+        }
+        
+        function getServiceKey(sector) {
+            const serviceMapping = {
+                'core': 'core-infrastructure',
+                'partner': 'strategic-partners',
+                'healthcare': 'healthcare',
+                'fintech': 'fintech',
+                'home-services': 'home-services',
+                'missions': 'non-profit',
+                'agriculture': 'non-profit',
+                'client': 'clients'
+            };
+            return serviceMapping[sector] || 'core-infrastructure';
+        }
+        
+        function createLabel(text, color) {
+            const canvas = document.createElement('canvas');
+            const context = canvas.getContext('2d');
+            canvas.width = 256;
+            canvas.height = 64;
+            
+            context.font = 'Bold 20px Inter';
+            context.fillStyle = '#' + color.toString(16).padStart(6, '0');
+            context.textAlign = 'center';
+            context.textBaseline = 'middle';
+            context.fillText(text, 128, 32);
+            
+            const texture = new THREE.Texture(canvas);
+            texture.needsUpdate = true;
+            
+            const spriteMaterial = new THREE.SpriteMaterial({
+                map: texture,
+                transparent: true
+            });
+            
+            const sprite = new THREE.Sprite(spriteMaterial);
+            sprite.scale.set(5, 1.25, 1);
+            return sprite;
+        }
+        
+        function createStripedMaterial(color) {
+            const canvas = document.createElement('canvas');
+            const context = canvas.getContext('2d');
+            canvas.width = 64;
+            canvas.height = 64;
+            
+            // Create striped pattern
+            const stripeWidth = 8;
+            const colorHex = '#' + color.toString(16).padStart(6, '0');
+            
+            for (let i = 0; i < canvas.width; i += stripeWidth * 2) {
+                // Base color
+                context.fillStyle = colorHex;
+                context.fillRect(i, 0, stripeWidth, canvas.height);
+                
+                // Darker stripe
+                context.fillStyle = 'rgba(0, 0, 0, 0.3)';
+                context.fillRect(i + stripeWidth, 0, stripeWidth, canvas.height);
+            }
+            
+            const texture = new THREE.CanvasTexture(canvas);
+            texture.wrapS = THREE.RepeatWrapping;
+            texture.wrapT = THREE.RepeatWrapping;
+            texture.repeat.set(4, 4);
+            
+            return new THREE.MeshPhongMaterial({
+                map: texture,
+                emissive: color,
+                emissiveIntensity: 0.05
+            });
+        }
+        
+        function createPotentialClientMaterial(color) {
+            const canvas = document.createElement('canvas');
+            const context = canvas.getContext('2d');
+            canvas.width = 64;
+            canvas.height = 64;
+            
+            // Base color
+            const colorHex = '#' + color.toString(16).padStart(6, '0');
+            context.fillStyle = colorHex;
+            context.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // Add black dots
+            context.fillStyle = 'black';
+            const dotSize = 3;
+            const spacing = 12;
+            
+            for (let x = spacing; x < canvas.width; x += spacing) {
+                for (let y = spacing; y < canvas.height; y += spacing) {
+                    context.beginPath();
+                    context.arc(x, y, dotSize, 0, Math.PI * 2);
+                    context.fill();
+                }
+            }
+            
+            const texture = new THREE.CanvasTexture(canvas);
+            texture.wrapS = THREE.RepeatWrapping;
+            texture.wrapT = THREE.RepeatWrapping;
+            texture.repeat.set(2, 2);
+            
+            return new THREE.MeshPhongMaterial({
+                map: texture,
+                emissive: color,
+                emissiveIntensity: 0.05
+            });
+        }
+        
+        function createConnections() {
+            ecosystemData.connections.forEach(conn => {
+                const from = entities[conn.from];
+                const to = entities[conn.to];
+                
+                if (from && to) {
+                    const fromPos = from.mesh.position;
+                    const toPos = to.mesh.position;
+                    
+                    // Create elegant curve
+                    const midPoint = new THREE.Vector3(
+                        (fromPos.x + toPos.x) / 2,
+                        Math.max(fromPos.y, toPos.y) + 8,
+                        (fromPos.z + toPos.z) / 2
+                    );
+                    
+                    const curve = new THREE.QuadraticBezierCurve3(
+                        fromPos,
+                        midPoint,
+                        toPos
+                    );
+                    
+                    const points = curve.getPoints(32);
+                    const geometry = new THREE.BufferGeometry().setFromPoints(points);
+                    
+                    const typeColors = {
+                        financial: 0xFFD700,
+                        data: 0x00E5FF,
+                        services: 0xB388FF,
+                        community: 0x69F0AE
+                    };
+                    
+                    const material = new THREE.LineBasicMaterial({
+                        color: typeColors[conn.type] || 0x666666,
+                        transparent: true,
+                        opacity: conn.strength * 0.6,
+                        linewidth: 2
+                    });
+                    
+                    const line = new THREE.Line(geometry, material);
+                    line.userData = conn;
+                    connectionLines.push(line);
+                    scene.add(line);
+                }
+            });
+        }
+        
+        function setupControls() {
+            // Search functionality
+            const searchInput = document.getElementById('search-input');
+            searchInput.addEventListener('input', (e) => {
+                const query = e.target.value.toLowerCase();
+                
+                Object.values(entities).forEach(entity => {
+                    const matches = entity.data.name.toLowerCase().includes(query) ||
+                                  entity.data.description.toLowerCase().includes(query);
+                    
+                    entity.mesh.material.opacity = matches || !query ? 1 : 0.2;
+                    entity.mesh.material.transparent = !matches && query;
+                });
+            });
+        }
+        
+        function setupInteractions() {
+            window.addEventListener('mousemove', onMouseMove);
+            window.addEventListener('click', onMouseClick);
+            window.addEventListener('resize', onWindowResize);
+        }
+        
+        function onMouseMove(event) {
+            mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+            mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+            
+            raycaster.setFromCamera(mouse, camera);
+            const intersects = raycaster.intersectObjects(entityMeshes);
+            
+            // Reset all entities
+            entityMeshes.forEach(mesh => {
+                mesh.scale.setScalar(1);
+            });
+            
+            const tooltip = document.getElementById('hover-tooltip');
+            
+            if (intersects.length > 0) {
+                const entity = intersects[0].object.userData;
+                intersects[0].object.scale.setScalar(1.1);
+                
+                let entityType = 'Entity';
+                if (entity.isProject) entityType = 'Project';
+                else if (entity.isPotential) entityType = 'Potential Client';
+                
+                tooltip.innerHTML = `
+                    <div class="tooltip-title">${entity.name}</div>
+                    <div class="tooltip-detail">${entity.description}</div>
+                    <div class="tooltip-connections">
+                        <strong>${entity.connections}</strong> connections
+                        <br><em>${entityType}</em>
+                    </div>
+                `;
+                tooltip.style.display = 'block';
+                tooltip.style.left = event.clientX + 15 + 'px';
+                tooltip.style.top = event.clientY - 10 + 'px';
+            } else {
+                tooltip.style.display = 'none';
+            }
+        }
+        
+        function onMouseClick(event) {
+            mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+            mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+            
+            raycaster.setFromCamera(mouse, camera);
+            const intersects = raycaster.intersectObjects(entityMeshes);
+            
+            if (intersects.length > 0) {
+                const entity = intersects[0].object.userData;
+                openEditInterface(entity);
+            }
+        }
+        
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+        
+        // View transitions
+        function animateCamera(position, target, duration = 1000) {
+            const startPos = camera.position.clone();
+            const startTarget = controls.target.clone();
+            const startTime = Date.now();
+            
+            function update() {
+                const elapsed = Date.now() - startTime;
+                const progress = Math.min(elapsed / duration, 1);
+                const eased = easeInOutCubic(progress);
+                
+                camera.position.lerpVectors(startPos, position, eased);
+                controls.target.lerpVectors(startTarget, target, eased);
+                controls.update();
+                
+                if (progress < 1) {
+                    requestAnimationFrame(update);
+                }
+            }
+            
+            update();
+        }
+        
+        function easeInOutCubic(t) {
+            return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+        }
+        
+        window.setOrbitView = function() {
+            animateCamera(
+                new THREE.Vector3(60, 20, 60),
+                new THREE.Vector3(0, 0, 0)
+            );
+            updateViewButton('orbit-btn');
+        };
+        
+        window.setTopView = function() {
+            animateCamera(
+                new THREE.Vector3(0, 120, 1),
+                new THREE.Vector3(0, 0, 0)
+            );
+            updateViewButton('top-btn');
+        };
+        
+        window.setIsometricView = function() {
+            animateCamera(
+                new THREE.Vector3(70, 50, 70),
+                new THREE.Vector3(0, 0, 0)
+            );
+            updateViewButton('iso-btn');
+        };
+        
+        window.setBottomView = function() {
+            animateCamera(
+                new THREE.Vector3(0, -120, 1),
+                new THREE.Vector3(0, 0, 0)
+            );
+            updateViewButton('bottom-btn');
+        };
+        
+        function updateViewButton(activeId) {
+            document.querySelectorAll('.view-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            document.getElementById(activeId).classList.add('active');
+        }
+        
+        window.toggleConnections = function() {
+            connectionsEnabled = !connectionsEnabled;
+            updateConnectionVisibility();
+            document.getElementById('connections-btn').classList.toggle('active');
+        };
+        
+        window.toggleLabels = function() {
+            labelsEnabled = !labelsEnabled;
+            labels.forEach(label => {
+                label.visible = labelsEnabled;
+            });
+            document.getElementById('labels-btn').classList.toggle('active');
+        };
+        
+        window.toggleGrid = function() {
+            gridEnabled = !gridEnabled;
+            // Grid implementation would go here
+            document.getElementById('grid-btn').classList.toggle('active');
+        };
+        
+        window.resetView = function() {
+            setOrbitView();
+            controls.reset();
+        };
+        
+        window.toggleUpperBands = function() {
+            bandVisibility.upper = !bandVisibility.upper;
+            updateBandVisibility();
+            document.getElementById('upper-bands-btn').classList.toggle('active');
+        };
+        
+        window.toggleLowerBands = function() {
+            bandVisibility.lower = !bandVisibility.lower;
+            updateBandVisibility();
+            document.getElementById('lower-bands-btn').classList.toggle('active');
+        };
+        
+        window.toggleUpperBandRings = function() {
+            upperBandVisibility.bands = !upperBandVisibility.bands;
+            updateBandVisibility();
+            document.getElementById('upper-rings-btn').classList.toggle('active');
+        };
+        
+        window.toggleUpperBandContents = function() {
+            upperBandVisibility.contents = !upperBandVisibility.contents;
+            updateBandVisibility();
+            document.getElementById('upper-contents-btn').classList.toggle('active');
+        };
+        
+        window.toggleLowerBandRings = function() {
+            lowerBandVisibility.bands = !lowerBandVisibility.bands;
+            updateBandVisibility();
+            document.getElementById('lower-rings-btn').classList.toggle('active');
+        };
+        
+        window.toggleLowerBandContents = function() {
+            lowerBandVisibility.contents = !lowerBandVisibility.contents;
+            updateBandVisibility();
+            document.getElementById('lower-contents-btn').classList.toggle('active');
+        };
+        
+        window.toggleCrossBandConnections = function() {
+            crossBandConnectionsEnabled = !crossBandConnectionsEnabled;
+            updateConnectionVisibility();
+            document.getElementById('cross-band-connections-btn').classList.toggle('active');
+        };
+        
+        function updateBandVisibility() {
+            // Toggle all ring elements (main rings, inner edges, outer edges, radial lines)
+            layerRings.forEach(ringElement => {
+                const isLowerBand = ringElement.userData.isLowerBand;
+                let shouldBeVisible = false;
+                
+                if (isLowerBand) {
+                    // Lower band: check both overall band visibility and ring visibility
+                    shouldBeVisible = bandVisibility.lower && lowerBandVisibility.bands;
+                } else {
+                    // Upper band: check both overall band visibility and ring visibility
+                    shouldBeVisible = bandVisibility.upper && upperBandVisibility.bands;
+                }
+                
+                ringElement.visible = shouldBeVisible;
+            });
+            
+            // Toggle entities
+            Object.values(entities).forEach(entityData => {
+                const isLowerBand = entityData.mesh.userData.isLowerBand;
+                let shouldBeVisible = false;
+                
+                if (isLowerBand) {
+                    // Lower band: check both overall band visibility and content visibility
+                    shouldBeVisible = bandVisibility.lower && lowerBandVisibility.contents;
+                } else {
+                    // Upper band: check both overall band visibility and content visibility
+                    shouldBeVisible = bandVisibility.upper && upperBandVisibility.contents;
+                }
+                
+                entityData.mesh.visible = shouldBeVisible;
+            });
+            
+            // Update connection visibility
+            updateConnectionVisibility();
+        }
+        
+        window.toggleService = function(serviceKey) {
+            serviceVisibility[serviceKey] = !serviceVisibility[serviceKey];
+            
+            // Toggle legend item state
+            const legendItem = document.getElementById(`legend-${serviceKey}`);
+            if (legendItem) {
+                legendItem.classList.toggle('active', serviceVisibility[serviceKey]);
+                legendItem.classList.toggle('inactive', !serviceVisibility[serviceKey]);
+            }
+            
+            // Toggle entities in this service category
+            serviceEntities[serviceKey].forEach(mesh => {
+                mesh.visible = serviceVisibility[serviceKey];
+            });
+            
+            // If toggling off a service layer, also hide its clients
+            if (!serviceVisibility[serviceKey] && serviceKey !== 'clients') {
+                // Hide clients that are connected to this service
+                serviceEntities['clients'].forEach(mesh => {
+                    const entity = mesh.userData;
+                    const hasConnectionToService = ecosystemData.connections.some(conn => {
+                        const otherEntityId = conn.from === entity.id ? conn.to : 
+                                            conn.to === entity.id ? conn.from : null;
+                        if (!otherEntityId) return false;
+                        const otherEntity = entities[otherEntityId];
+                        return otherEntity && otherEntity.serviceKey === serviceKey;
+                    });
+                    
+                    if (hasConnectionToService) {
+                        mesh.visible = false;
+                    }
+                });
+            }
+            
+            // Update connection visibility
+            updateConnectionVisibility();
+        };
+        
+        function updateConnectionVisibility() {
+            connectionLines.forEach(line => {
+                const conn = line.userData;
+                const fromEntity = entities[conn.from];
+                const toEntity = entities[conn.to];
+                
+                if (fromEntity && toEntity) {
+                    const fromServiceVisible = serviceVisibility[fromEntity.serviceKey];
+                    const toServiceVisible = serviceVisibility[toEntity.serviceKey];
+                    
+                    // Check band and content visibility
+                    let fromBandVisible = false;
+                    let toBandVisible = false;
+                    
+                    if (fromEntity.mesh.userData.isLowerBand) {
+                        fromBandVisible = bandVisibility.lower && lowerBandVisibility.contents;
+                    } else {
+                        fromBandVisible = bandVisibility.upper && upperBandVisibility.contents;
+                    }
+                    
+                    if (toEntity.mesh.userData.isLowerBand) {
+                        toBandVisible = bandVisibility.lower && lowerBandVisibility.contents;
+                    } else {
+                        toBandVisible = bandVisibility.upper && upperBandVisibility.contents;
+                    }
+                    
+                    // Check if this is a cross-band connection
+                    const isCrossBandConnection = fromEntity.mesh.userData.isLowerBand !== toEntity.mesh.userData.isLowerBand;
+                    
+                    // Show connection only if:
+                    // 1. Both entities are visible in their respective bands and services
+                    // 2. If it's a cross-band connection, cross-band connections must be enabled
+                    // 3. If it's not a cross-band connection, it's always shown (within-band connections)
+                    const shouldShowConnection = connectionsEnabled && fromServiceVisible && toServiceVisible && 
+                                               fromBandVisible && toBandVisible;
+                    
+                    if (isCrossBandConnection) {
+                        line.visible = shouldShowConnection && crossBandConnectionsEnabled;
+                    } else {
+                        line.visible = shouldShowConnection;
+                    }
+                }
+            });
+        }
+        
+        function animate() {
+            requestAnimationFrame(animate);
+            
+            // Update controls
+            controls.update();
+            
+            // Rotate labels to face camera
+            if (labelsEnabled) {
+                labels.forEach(label => {
+                    label.lookAt(camera.position);
+                    
+                    // Check if this label belongs to a lower band entity
+                    const parentMesh = label.parent;
+                    if (parentMesh && parentMesh.userData && parentMesh.userData.isLowerBand) {
+                        // For lower band labels, flip them when viewed from below
+                        const cameraBelow = camera.position.y < 0;
+                        if (cameraBelow) {
+                            label.material.rotation = Math.PI; // Rotate the texture 180 degrees
+                        } else {
+                            label.material.rotation = 0; // Normal orientation
+                        }
+                    }
+                });
+            }
+            
+            // REMOVED: Subtle rotation - no more spinning animation
+            // scene.rotation.y += 0.0001;
+            
+            // Pulse connections
+            const time = Date.now() * 0.001;
+            connectionLines.forEach((line, i) => {
+                if (line.visible) {
+                    const baseOpacity = line.userData.strength * 0.6;
+                    line.material.opacity = baseOpacity + Math.sin(time * 2 + i * 0.5) * 0.05;
+                }
+            });
+            
+            renderer.render(scene, camera);
+        }
+        
+        // Management Panel Functions
+        let managementPanelVisible = true;
+        let currentEditingEntity = null;
+        
+        window.toggleManagementPanel = function() {
+            managementPanelVisible = !managementPanelVisible;
+            const panel = document.getElementById('entity-management');
+            const toggle = document.getElementById('management-toggle');
+            
+            if (managementPanelVisible) {
+                panel.classList.remove('hidden');
+                toggle.textContent = '⚙️ Manage';
+            } else {
+                panel.classList.add('hidden');
+                toggle.textContent = '⚙️ Show';
+            }
+        };
+        
+        // Edit Interface Functions
+        function openEditInterface(entity) {
+            currentEditingEntity = entity;
+            
+            // Populate form with current entity data
+            document.getElementById('edit-entity-name').value = entity.name;
+            document.getElementById('edit-entity-description').value = entity.description;
+            document.getElementById('edit-entity-service').value = entity.sector;
+            
+            // Find current layer
+            const currentLayerIndex = ecosystemData.layers.findIndex(layer => 
+                layer.entities.some(e => e.id === entity.id)
+            );
+            document.getElementById('edit-entity-layer').value = currentLayerIndex;
+            
+            document.getElementById('edit-entity-angle').value = entity.angle;
+            document.getElementById('edit-entity-radius').value = entity.radius;
+            document.getElementById('edit-entity-is-project').checked = entity.isProject || false;
+            document.getElementById('edit-entity-is-potential').checked = entity.isPotential || false;
+            
+            // Show interface
+            document.getElementById('edit-overlay').classList.add('show');
+            document.getElementById('edit-interface').classList.add('show');
+        }
+        
+        window.closeEditInterface = function() {
+            document.getElementById('edit-overlay').classList.remove('show');
+            document.getElementById('edit-interface').classList.remove('show');
+            currentEditingEntity = null;
+        };
+        
+        function updateEntity(entityId, formData) {
+            const entityData = entities[entityId];
+            const oldEntity = entityData.data;
+            
+            // Update entity data
+            oldEntity.name = formData.name;
+            oldEntity.description = formData.description;
+            oldEntity.sector = formData.service;
+            oldEntity.angle = parseFloat(formData.angle);
+            oldEntity.radius = parseFloat(formData.radius);
+            oldEntity.isProject = formData.isProject || false;
+            oldEntity.isPotential = formData.isPotential || false;
+            
+            // Check if layer changed
+            const newLayerIndex = parseInt(formData.layer);
+            const currentLayerIndex = ecosystemData.layers.findIndex(layer => 
+                layer.entities.some(e => e.id === entityId)
+            );
+            
+            if (newLayerIndex !== currentLayerIndex) {
+                // Move entity to new layer
+                const currentLayer = ecosystemData.layers[currentLayerIndex];
+                const entityIndex = currentLayer.entities.findIndex(e => e.id === entityId);
+                const entity = currentLayer.entities.splice(entityIndex, 1)[0];
+                ecosystemData.layers[newLayerIndex].entities.push(entity);
+            }
+            
+            // Remove old mesh from scene
+            scene.remove(entityData.mesh);
+            
+            // Remove from arrays
+            const meshIndex = entityMeshes.indexOf(entityData.mesh);
+            if (meshIndex > -1) entityMeshes.splice(meshIndex, 1);
+            
+            const labelIndex = labels.indexOf(entityData.label);
+            if (labelIndex > -1) labels.splice(labelIndex, 1);
+            
+            const serviceIndex = serviceEntities[entityData.serviceKey].indexOf(entityData.mesh);
+            if (serviceIndex > -1) serviceEntities[entityData.serviceKey].splice(serviceIndex, 1);
+            
+            // Create new mesh with updated properties
+            const newLayer = ecosystemData.layers[newLayerIndex];
+            const pos = positionInRing(oldEntity.angle, oldEntity.radius, newLayer.radius);
+            
+            const connectionCount = ecosystemData.connections.filter(c =>
+                c.from === entityId || c.to === entityId
+            ).length;
+            const height = Math.min(2 + connectionCount * 1.5, 15);
+            
+            const isServiceEntity = newLayer.height < 0;
+            const baseDiameter = isServiceEntity ? 1.5 :
+                                newLayerIndex === 0 ? 3.5 :
+                                newLayerIndex === 1 ? 3.0 :
+                                newLayerIndex === 2 ? 2.5 :
+                                newLayerIndex === 3 ? 2.0 :
+                                2.0;
+            
+            const geometry = new THREE.CylinderGeometry(
+                baseDiameter * 0.9,
+                baseDiameter,
+                height,
+                8
+            );
+            
+            let material;
+            if (oldEntity.isProject) {
+                material = createStripedMaterial(sectorColors[oldEntity.sector]);
+            } else if (oldEntity.isPotential) {
+                material = createPotentialClientMaterial(sectorColors[oldEntity.sector]);
+            } else {
+                material = new THREE.MeshPhongMaterial({
+                    color: sectorColors[oldEntity.sector],
+                    emissive: sectorColors[oldEntity.sector],
+                    emissiveIntensity: 0.05
+                });
+            }
+            
+            const mesh = new THREE.Mesh(geometry, material);
+            const isLowerBand = newLayer.height < 0;
+            const yPosition = newLayer.height + height/2; // On top of ring for all layers
+            mesh.position.set(pos.x, yPosition, pos.z);
+            
+            // Lower band entities are now positioned on top, no need to flip them
+            
+            mesh.castShadow = true;
+            mesh.receiveShadow = true;
+            mesh.userData = { ...oldEntity, connections: connectionCount, isLowerBand: isLowerBand };
+            
+            const glowGeometry = new THREE.CylinderGeometry(
+                baseDiameter * 1.1,
+                baseDiameter * 1.2,
+                height * 0.9,
+                8
+            );
+            const glowMaterial = new THREE.MeshBasicMaterial({
+                color: sectorColors[oldEntity.sector],
+                transparent: true,
+                opacity: 0.1
+            });
+            const glow = new THREE.Mesh(glowGeometry, glowMaterial);
+            mesh.add(glow);
+            
+            const label = createLabel(oldEntity.name, sectorColors[oldEntity.sector]);
+            const labelY = height/2 + 2; // Above entity for all layers (top of entity)
+            label.position.y = labelY;
+            
+            // Label orientation is handled dynamically in the animate function
+            // based on camera position
+            
+            mesh.add(label);
+            labels.push(label);
+            
+            const serviceKey = getServiceKey(oldEntity.sector);
+            
+            // Update entities object
+            entities[entityId] = {
+                mesh: mesh,
+                data: oldEntity,
+                layer: newLayer,
+                label: label,
+                serviceKey: serviceKey
+            };
+            entityMeshes.push(mesh);
+            serviceEntities[serviceKey].push(mesh);
+            scene.add(mesh);
+            
+            // Refresh entity list
+            populateEntityList();
+        }
+        
+        // Entity Management Functions
+        function populateEntityList() {
+            const entityList = document.getElementById('entity-list');
+            entityList.innerHTML = '';
+            
+            Object.values(entities).forEach(entityData => {
+                const entity = entityData.data;
+                const entityItem = document.createElement('div');
+                entityItem.className = 'entity-item';
+                
+                let typeBadge = '';
+                if (entity.isProject) {
+                    typeBadge = '<span class="entity-type-badge badge-project">Project</span>';
+                } else if (entity.isPotential) {
+                    typeBadge = '<span class="entity-type-badge badge-potential">Potential</span>';
+                } else {
+                    typeBadge = '<span class="entity-type-badge badge-entity">Entity</span>';
+                }
+                
+                entityItem.innerHTML = `
+                    <div class="entity-info">
+                        <div class="entity-name">${entity.name}${typeBadge}</div>
+                        <div class="entity-details">${entity.description}</div>
+                    </div>
+                    <button class="btn-danger" onclick="deleteEntity('${entity.id}')">Delete</button>
+                `;
+                
+                entityList.appendChild(entityItem);
+            });
+        }
+        
+        function addEntity(formData) {
+            const entityId = formData.name.toLowerCase().replace(/\s+/g, '-');
+            
+            // Create new entity object
+            const newEntity = {
+                id: entityId,
+                name: formData.name,
+                description: formData.description,
+                sector: formData.service,
+                angle: parseFloat(formData.angle),
+                radius: parseFloat(formData.radius),
+                isProject: formData.isProject || false,
+                isPotential: formData.isPotential || false
+            };
+            
+            // Add to ecosystem data
+            const layerIndex = parseInt(formData.layer);
+            ecosystemData.layers[layerIndex].entities.push(newEntity);
+            
+            // Create 3D entity
+            const layer = ecosystemData.layers[layerIndex];
+            const pos = positionInRing(newEntity.angle, newEntity.radius, layer.radius);
+            
+            const connectionCount = ecosystemData.connections.filter(c =>
+                c.from === newEntity.id || c.to === newEntity.id
+            ).length;
+            const height = Math.min(2 + connectionCount * 1.5, 15);
+            
+            const isServiceEntity = layer.height < 0;
+            const baseDiameter = isServiceEntity ? 1.5 :
+                                layerIndex === 0 ? 3.5 :
+                                layerIndex === 1 ? 3.0 :
+                                layerIndex === 2 ? 2.5 :
+                                layerIndex === 3 ? 2.0 :
+                                2.0;
+            
+            const geometry = new THREE.CylinderGeometry(
+                baseDiameter * 0.9,
+                baseDiameter,
+                height,
+                8
+            );
+            
+            let material;
+            if (newEntity.isProject) {
+                material = createStripedMaterial(sectorColors[newEntity.sector]);
+            } else if (newEntity.isPotential) {
+                material = createPotentialClientMaterial(sectorColors[newEntity.sector]);
+            } else {
+                material = new THREE.MeshPhongMaterial({
+                    color: sectorColors[newEntity.sector],
+                    emissive: sectorColors[newEntity.sector],
+                    emissiveIntensity: 0.05
+                });
+            }
+            
+            const mesh = new THREE.Mesh(geometry, material);
+            const isLowerBand = layer.height < 0;
+            const yPosition = layer.height + height/2; // On top of ring for all layers
+            mesh.position.set(pos.x, yPosition, pos.z);
+            
+            // Lower band entities are now positioned on top, no need to flip them
+            
+            mesh.castShadow = true;
+            mesh.receiveShadow = true;
+            mesh.userData = { ...newEntity, connections: connectionCount, isLowerBand: isLowerBand };
+            
+            const glowGeometry = new THREE.CylinderGeometry(
+                baseDiameter * 1.1,
+                baseDiameter * 1.2,
+                height * 0.9,
+                8
+            );
+            const glowMaterial = new THREE.MeshBasicMaterial({
+                color: sectorColors[newEntity.sector],
+                transparent: true,
+                opacity: 0.1
+            });
+            const glow = new THREE.Mesh(glowGeometry, glowMaterial);
+            mesh.add(glow);
+            
+            const label = createLabel(newEntity.name, sectorColors[newEntity.sector]);
+            const labelY = height/2 + 2; // Above entity for all layers (top of entity)
+            label.position.y = labelY;
+            
+            // Label orientation is handled dynamically in the animate function
+            // based on camera position
+            
+            mesh.add(label);
+            labels.push(label);
+            
+            const serviceKey = getServiceKey(newEntity.sector);
+            
+            entities[newEntity.id] = {
+                mesh: mesh,
+                data: newEntity,
+                layer: layer,
+                label: label,
+                serviceKey: serviceKey
+            };
+            entityMeshes.push(mesh);
+            serviceEntities[serviceKey].push(mesh);
+            scene.add(mesh);
+            
+            // Update stats
+            document.getElementById('entity-count').textContent = Object.keys(entities).length;
+            
+            // Refresh entity list
+            populateEntityList();
+        }
+        
+        function deleteEntity(entityId) {
+            if (!confirm(`Are you sure you want to delete "${entities[entityId].data.name}"?`)) {
+                return;
+            }
+            
+            const entityData = entities[entityId];
+            
+            // Remove from scene
+            scene.remove(entityData.mesh);
+            
+            // Remove from arrays
+            const meshIndex = entityMeshes.indexOf(entityData.mesh);
+            if (meshIndex > -1) entityMeshes.splice(meshIndex, 1);
+            
+            const labelIndex = labels.indexOf(entityData.label);
+            if (labelIndex > -1) labels.splice(labelIndex, 1);
+            
+            const serviceIndex = serviceEntities[entityData.serviceKey].indexOf(entityData.mesh);
+            if (serviceIndex > -1) serviceEntities[entityData.serviceKey].splice(serviceIndex, 1);
+            
+            // Remove from ecosystem data
+            const layer = entityData.layer;
+            const entityIndex = layer.entities.findIndex(e => e.id === entityId);
+            if (entityIndex > -1) layer.entities.splice(entityIndex, 1);
+            
+            // Remove connections
+            ecosystemData.connections = ecosystemData.connections.filter(conn => 
+                conn.from !== entityId && conn.to !== entityId
+            );
+            
+            // Remove from entities object
+            delete entities[entityId];
+            
+            // Update stats
+            document.getElementById('entity-count').textContent = Object.keys(entities).length;
+            document.getElementById('connection-count').textContent = ecosystemData.connections.length;
+            
+            // Refresh entity list
+            populateEntityList();
+        }
+        
+        // Form handling
+        document.getElementById('add-entity-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const formData = {
+                name: document.getElementById('entity-name').value,
+                description: document.getElementById('entity-description').value,
+                service: document.getElementById('entity-service').value,
+                layer: document.getElementById('entity-layer').value,
+                angle: document.getElementById('entity-angle').value,
+                radius: document.getElementById('entity-radius').value,
+                isProject: document.getElementById('entity-is-project').checked,
+                isPotential: document.getElementById('entity-is-potential').checked
+            };
+            
+            // Validate
+            if (!formData.name || !formData.description || !formData.service || !formData.layer) {
+                alert('Please fill in all required fields');
+                return;
+            }
+            
+            // Check for duplicate names
+            const existingEntity = Object.values(entities).find(e => 
+                e.data.name.toLowerCase() === formData.name.toLowerCase()
+            );
+            if (existingEntity) {
+                alert('An entity with this name already exists');
+                return;
+            }
+            
+            addEntity(formData);
+            
+            // Reset form
+            this.reset();
+        });
+        
+        // Edit form handling
+        document.getElementById('edit-entity-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            if (!currentEditingEntity) return;
+            
+            const formData = {
+                name: document.getElementById('edit-entity-name').value,
+                description: document.getElementById('edit-entity-description').value,
+                service: document.getElementById('edit-entity-service').value,
+                layer: document.getElementById('edit-entity-layer').value,
+                angle: document.getElementById('edit-entity-angle').value,
+                radius: document.getElementById('edit-entity-radius').value,
+                isProject: document.getElementById('edit-entity-is-project').checked,
+                isPotential: document.getElementById('edit-entity-is-potential').checked
+            };
+            
+            // Validate
+            if (!formData.name || !formData.description || !formData.service || !formData.layer) {
+                alert('Please fill in all required fields');
+                return;
+            }
+            
+            // Check for duplicate names (excluding current entity)
+            const existingEntity = Object.values(entities).find(e => 
+                e.data.name.toLowerCase() === formData.name.toLowerCase() && 
+                e.data.id !== currentEditingEntity.id
+            );
+            if (existingEntity) {
+                alert('An entity with this name already exists');
+                return;
+            }
+            
+            updateEntity(currentEditingEntity.id, formData);
+            closeEditInterface();
+        });
+        
+        // Initialize
+        init();
+        
+        // Populate entity list after initialization
+        setTimeout(populateEntityList, 100);
+    </script>
+</body>
+</html>

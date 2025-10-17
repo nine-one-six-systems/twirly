@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NineOneSix Ecosystem - Modular Version</title>
+    
+    <!-- Stylesheets -->
+    <link rel="stylesheet" href="styles/main.css">
+    <link rel="stylesheet" href="styles/components/panels.css">
+    <link rel="stylesheet" href="styles/components/buttons.css">
+    <link rel="stylesheet" href="styles/components/forms.css">
+    <link rel="stylesheet" href="styles/components/management.css">
+    <link rel="stylesheet" href="styles/components/details.css">
+    <link rel="stylesheet" href="styles/components/navigation.css">
+    <link rel="stylesheet" href="styles/components/bandControls.css">
+    <link rel="stylesheet" href="styles/components/connectionFilters.css">
+</head>
+<body>
+    <!-- Top Toolbar -->
+    <div id="top-toolbar">
+        <div class="toolbar-section">
+            <div class="toolbar-brand">
+                <span>⚡</span> NineOneSix Ecosystem
+            </div>
+        </div>
+        
+        <div class="toolbar-section" style="flex: 1; max-width: 400px;">
+            <div id="search-container" style="position: relative; width: 100%;">
+                <input type="text" id="search-input" placeholder="Search entities..." 
+                       style="width: 100%; padding: 8px 12px; background: rgba(255, 255, 255, 0.05);
+                              border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 8px;
+                              color: white; font-size: 14px; transition: all 0.3s;">
+            </div>
+        </div>
+        
+        <div class="toolbar-section">
+            <button class="btn btn-primary btn-sm" onclick="ecosystemApp?.showAddInterface()">
+                + Add Entity
+            </button>
+        </div>
+        
+        <div class="toolbar-section">
+            <button class="btn btn-secondary btn-sm" onclick="ecosystemApp?.exportData()">
+                Export
+            </button>
+            <button class="btn btn-secondary btn-sm" onclick="document.getElementById('import-file').click()">
+                Import
+            </button>
+            <input type="file" id="import-file" accept=".json" style="display: none;" 
+                   onchange="ecosystemApp?.importData(event.target.files[0])">
+        </div>
+        
+        <div class="toolbar-section">
+            <button class="btn btn-secondary btn-sm" onclick="ecosystemApp?.saveData()">
+                Save
+            </button>
+        </div>
+    </div>
+    
+    <!-- View Controls -->
+    <div id="view-controls">
+        <button class="view-btn active" onclick="ecosystemApp?.cameraManager.setExtendedView('orbit')" title="Press 1">
+            <span>🌐</span> Orbit
+        </button>
+        <button class="view-btn" onclick="ecosystemApp?.cameraManager.setExtendedView('top')" title="Press 2">
+            <span>📍</span> Top
+        </button>
+        <button class="view-btn" onclick="ecosystemApp?.cameraManager.setExtendedView('isometric')" title="Press 4">
+            <span>◳</span> Isometric
+        </button>
+        <button class="view-btn" onclick="ecosystemApp?.cameraManager.setExtendedView('bottom')" title="Press 5">
+            <span>⬇️</span> Bottom
+        </button>
+    </div>
+    
+    <!-- Info Panel -->
+    <div id="info-panel" class="ui-panel">
+        <div class="panel-title">
+            <span>⚡</span> NineOneSix Ecosystem
+        </div>
+        <div style="color: rgba(255, 255, 255, 0.6); font-size: 13px; line-height: 1.5;">
+            Interactive visualization of interconnected business platforms and services
+        </div>
+        <div class="stats-grid">
+            <div class="stat-item">
+                <div class="stat-value" id="entity-count">0</div>
+                <div class="stat-label">Entities</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="connection-count">0</div>
+                <div class="stat-label">Connections</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="layer-count">5</div>
+                <div class="stat-label">Layers</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="sector-count">8</div>
+                <div class="stat-label">Sectors</div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Legend -->
+    <div id="legend" class="ui-panel">
+        <div class="legend-title">Service Layers</div>
+        <div class="legend-item active" onclick="ecosystemApp?.toggleService('core')" id="legend-core">
+            <div class="legend-color" style="background: #916AFF;"></div>
+            <span>Core Infrastructure</span>
+        </div>
+        <div class="legend-item active" onclick="ecosystemApp?.toggleService('partner')" id="legend-partner">
+            <div class="legend-color" style="background: #FF6B35;"></div>
+            <span>Strategic Partners</span>
+        </div>
+        <div class="legend-item active" onclick="ecosystemApp?.toggleService('healthcare')" id="legend-healthcare">
+            <div class="legend-color" style="background: #FF1744;"></div>
+            <span>Healthcare</span>
+        </div>
+        <div class="legend-item active" onclick="ecosystemApp?.toggleService('fintech')" id="legend-fintech">
+            <div class="legend-color" style="background: #00E676;"></div>
+            <span>FinTech</span>
+        </div>
+        <div class="legend-item active" onclick="ecosystemApp?.toggleService('home-services')" id="legend-home-services">
+            <div class="legend-color" style="background: #FFD600;"></div>
+            <span>Home Services</span>
+        </div>
+        <div class="legend-item active" onclick="ecosystemApp?.toggleService('missions')" id="legend-missions">
+            <div class="legend-color" style="background: #00BCD4;"></div>
+            <span>Non-Profit</span>
+        </div>
+        <div class="legend-item active" onclick="ecosystemApp?.toggleService('client')" id="legend-client">
+            <div class="legend-color" style="background: #9C27B0;"></div>
+            <span>Clients</span>
+        </div>
+    </div>
+    
+    <!-- Controls -->
+    <div id="controls" class="ui-panel">
+        <div class="control-section">
+            <h4>Visual Controls</h4>
+            <button class="control-btn active" onclick="ecosystemApp?.toggleConnections()" id="connections-btn">
+                Connections
+            </button>
+            <button class="control-btn active" onclick="ecosystemApp?.toggleLabels()" id="labels-btn">
+                Labels
+            </button>
+            <button class="control-btn" onclick="ecosystemApp?.toggleGrid()" id="grid-btn">
+                Grid
+            </button>
+            <button class="control-btn" onclick="ecosystemApp?.connectionFilters?.toggleFilterPanel()" id="connection-filters-btn">
+                🔗 Filter Connections
+            </button>
+        </div>
+        
+        <div class="control-section">
+            <h4>Band Controls</h4>
+            <button class="control-btn active" onclick="toggleUpperBands()" id="upper-bands-btn" title="Toggle upper band visibility">
+                Upper Bands
+            </button>
+            <button class="control-btn active" onclick="toggleLowerBands()" id="lower-bands-btn" title="Toggle lower band visibility">
+                Lower Bands
+            </button>
+            <button class="control-btn" onclick="toggleCrossBandConnections()" id="cross-band-connections-btn" title="Toggle cross-band connections">
+                Cross-Band
+            </button>
+        </div>
+        
+        <div class="control-section">
+            <h4>Upper Band Components</h4>
+            <button class="control-btn active" onclick="toggleUpperBandRings()" id="upper-rings-btn" title="Toggle upper band rings">
+                Upper Rings
+            </button>
+            <button class="control-btn active" onclick="toggleUpperBandContents()" id="upper-contents-btn" title="Toggle upper band contents">
+                Upper Contents
+            </button>
+        </div>
+        
+        <div class="control-section">
+            <h4>Lower Band Components</h4>
+            <button class="control-btn active" onclick="toggleLowerBandRings()" id="lower-rings-btn" title="Toggle lower band rings">
+                Lower Rings
+            </button>
+            <button class="control-btn active" onclick="toggleLowerBandContents()" id="lower-contents-btn" title="Toggle lower band contents">
+                Lower Contents
+            </button>
+        </div>
+        
+        <div class="control-section">
+            <h4>Navigation</h4>
+            <button class="control-btn" onclick="ecosystemApp?.resetView()" title="Reset camera view">
+                Reset View
+            </button>
+        </div>
+    </div>
+    
+    <!-- Management Toggle Button -->
+    <button id="management-toggle" onclick="ecosystemApp?.entityManagementUI?.toggleManagementPanel()" 
+            style="position: fixed; top: 70px; right: 20px; z-index: 101; 
+                   padding: 8px 16px; background: linear-gradient(135deg, #916AFF, #6450C8);
+                   color: white; border: none; border-radius: 8px; cursor: pointer;
+                   font-size: 14px; font-weight: 500; box-shadow: 0 2px 8px rgba(0,0,0,0.3);">
+        ⚙️ Manage
+    </button>
+    
+    <!-- Entity Management Panel -->
+    <div id="entity-management" class="management-panel">
+        <div class="management-section">
+            <div class="section-title">
+                <span>➕</span> Add New Entity
+            </div>
+            <form id="add-entity-form">
+                <div class="form-group">
+                    <label class="form-label">Name</label>
+                    <input type="text" class="form-input" id="entity-name" placeholder="Entity name" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Description</label>
+                    <input type="text" class="form-input" id="entity-description" placeholder="Brief description" required>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Service</label>
+                        <select class="form-select" id="entity-service" required>
+                            <option value="">Select service...</option>
+                            <option value="core">Core Infrastructure</option>
+                            <option value="partner">Strategic Partners</option>
+                            <option value="healthcare">Healthcare</option>
+                            <option value="fintech">FinTech</option>
+                            <option value="home-services">Home Services</option>
+                            <option value="missions">Non-Profit</option>
+                            <option value="agriculture">Agriculture</option>
+                            <option value="client">Clients</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Layer</label>
+                        <select class="form-select" id="entity-layer" required>
+                            <option value="">Select layer...</option>
+                            <option value="0">Core (0-20)</option>
+                            <option value="1">Partners (20-30)</option>
+                            <option value="2">Platforms (30-45)</option>
+                            <option value="3">Applications (45-60)</option>
+                            <option value="4">Clients (60-75)</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Angle (0-360)</label>
+                        <input type="number" class="form-input" id="entity-angle" placeholder="0" min="0" max="360" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Radius (0-1)</label>
+                        <input type="number" class="form-input" id="entity-radius" placeholder="0.5" min="0" max="1" step="0.1" required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label style="display: inline-flex; align-items: center; margin-right: 16px;">
+                        <input type="checkbox" id="entity-is-project" style="margin-right: 8px;"> Project
+                    </label>
+                    <label style="display: inline-flex; align-items: center;">
+                        <input type="checkbox" id="entity-is-potential" style="margin-right: 8px;"> Potential Client
+                    </label>
+                </div>
+                <button type="submit" class="btn btn-primary">Add Entity</button>
+            </form>
+        </div>
+        
+        <div class="management-section">
+            <div class="section-title">
+                <span>📋</span> Manage Entities
+            </div>
+            <div class="entity-list" id="entity-list">
+                <!-- Entities will be populated here -->
+            </div>
+        </div>
+        
+        <div class="management-section">
+            <div class="section-title">
+                <span>🔗</span> Manage Connections
+            </div>
+            <form id="add-connection-form">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">From</label>
+                        <select class="form-select" id="connection-from" required>
+                            <option value="">Select entity...</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">To</label>
+                        <select class="form-select" id="connection-to" required>
+                            <option value="">Select entity...</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Type</label>
+                    <select class="form-select" id="connection-type" required>
+                        <option value="data">Data</option>
+                        <option value="services">Services</option>
+                        <option value="financial">Financial</option>
+                        <option value="community">Community</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary">Add Connection</button>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Edit Interface Overlay -->
+    <div id="edit-overlay" class="overlay" onclick="ecosystemApp?.entityManagementUI?.closeEditInterface()"></div>
+    
+    <!-- Edit Interface -->
+    <div id="edit-interface">
+        <div class="edit-header">
+            <div class="edit-title">Edit Entity</div>
+            <button class="close-btn" onclick="ecosystemApp?.entityManagementUI?.closeEditInterface()">✕</button>
+        </div>
+        <form id="edit-entity-form">
+            <div class="form-group">
+                <label class="form-label">Name</label>
+                <input type="text" class="form-input" id="edit-entity-name" required>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Description</label>
+                <input type="text" class="form-input" id="edit-entity-description" required>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">Service</label>
+                    <select class="form-select" id="edit-entity-service" required>
+                        <option value="core">Core Infrastructure</option>
+                        <option value="partner">Strategic Partners</option>
+                        <option value="healthcare">Healthcare</option>
+                        <option value="fintech">FinTech</option>
+                        <option value="home-services">Home Services</option>
+                        <option value="missions">Non-Profit</option>
+                        <option value="agriculture">Agriculture</option>
+                        <option value="client">Clients</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Layer</label>
+                    <select class="form-select" id="edit-entity-layer" required>
+                        <option value="0">Core (0-20)</option>
+                        <option value="1">Partners (20-30)</option>
+                        <option value="2">Platforms (30-45)</option>
+                        <option value="3">Applications (45-60)</option>
+                        <option value="4">Clients (60-75)</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">Angle (0-360)</label>
+                    <input type="number" class="form-input" id="edit-entity-angle" min="0" max="360" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Radius (0-1)</label>
+                    <input type="number" class="form-input" id="edit-entity-radius" min="0" max="1" step="0.1" required>
+                </div>
+            </div>
+            <div class="form-group">
+                <label style="display: inline-flex; align-items: center; margin-right: 16px;">
+                    <input type="checkbox" id="edit-entity-is-project" style="margin-right: 8px;"> Project
+                </label>
+                <label style="display: inline-flex; align-items: center;">
+                    <input type="checkbox" id="edit-entity-is-potential" style="margin-right: 8px;"> Potential Client
+                </label>
+            </div>
+            <div class="edit-buttons">
+                <button type="button" class="btn btn-secondary" onclick="ecosystemApp?.entityManagementUI?.closeEditInterface()">Cancel</button>
+                <button type="submit" class="btn btn-primary">Save Changes</button>
+            </div>
+        </form>
+    </div>
+    
+    <!-- Main Canvas Container -->
+    <div id="canvas-container"></div>
+    
+    <!-- Entity Details Panel -->
+    <div id="details-panel" class="details-panel">
+        <div class="details-header">
+            <div class="details-title" id="details-title">Entity Details</div>
+            <button class="close-btn" onclick="ecosystemApp?.detailsPanel?.hideDetails()">✕</button>
+        </div>
+        
+        <div class="details-content">
+            <div class="details-section">
+                <div class="detail-row">
+                    <span class="detail-label">Name:</span>
+                    <span class="detail-value" id="detail-name"></span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Description:</span>
+                    <span class="detail-value" id="detail-description"></span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Type:</span>
+                    <span class="detail-value" id="detail-type"></span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Service:</span>
+                    <span class="detail-value" id="detail-service"></span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Layer:</span>
+                    <span class="detail-value" id="detail-layer"></span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Position:</span>
+                    <span class="detail-value" id="detail-position"></span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Connections:</span>
+                    <span class="detail-value" id="detail-connections"></span>
+                </div>
+            </div>
+            
+            <div class="details-section" id="connections-list">
+                <div class="section-title">Connected Entities</div>
+                <div id="detail-connections-list"></div>
+            </div>
+            
+            <div class="details-actions">
+                <button class="btn btn-primary" onclick="ecosystemApp?.detailsPanel?.editEntity()">
+                    <span>✏️</span> Edit Entity
+                </button>
+                <button class="btn btn-danger" onclick="ecosystemApp?.detailsPanel?.deleteEntity()">
+                    <span>🗑️</span> Delete Entity
+                </button>
+                <button class="btn btn-secondary" onclick="ecosystemApp?.detailsPanel?.focusCamera()">
+                    <span>🎯</span> Focus Camera
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Load Three.js from CDN -->
+    <script async src="https://unpkg.com/es-module-shims@1.6.3/dist/es-module-shims.js"></script>
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://unpkg.com/three@0.158.0/build/three.module.js",
+            "three/examples/jsm/controls/OrbitControls": "https://unpkg.com/three@0.158.0/examples/jsm/controls/OrbitControls.js"
+        }
+    }
+    </script>
+    
+    <!-- Main Application Script -->
+    <script type="module" src="src/main.js"></script>
+</body>
+</html>

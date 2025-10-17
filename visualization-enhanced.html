@@ -1,0 +1,815 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NineOneSix Ecosystem - Enhanced Dual-View Visualization</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            overflow: hidden;
+            font-family: 'Inter', 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #0a0a0a, #1a1a2e, #16213e);
+            color: white;
+        }
+        
+        #canvas-container {
+            width: 100vw;
+            height: 100vh;
+            position: relative;
+            z-index: 1;
+        }
+        
+        #canvas-container canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+        
+        /* View Controls */
+        #view-controls {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: rgba(0, 0, 0, 0.9);
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid rgba(145, 106, 255, 0.3);
+            z-index: 100;
+            display: flex;
+            gap: 5px;
+        }
+        
+        #view-controls button {
+            background: linear-gradient(135deg, rgba(145, 106, 255, 0.2), rgba(100, 80, 200, 0.2));
+            color: white;
+            border: 1px solid rgba(145, 106, 255, 0.4);
+            padding: 8px 16px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        #view-controls button:hover {
+            background: linear-gradient(135deg, rgba(145, 106, 255, 0.4), rgba(100, 80, 200, 0.4));
+            box-shadow: 0 0 10px rgba(145, 106, 255, 0.5);
+        }
+        
+        #view-controls button.active {
+            background: linear-gradient(135deg, rgba(145, 106, 255, 0.6), rgba(100, 80, 200, 0.6));
+            box-shadow: 0 0 15px rgba(145, 106, 255, 0.7);
+        }
+        
+        /* Info Panel */
+        #info-panel {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: rgba(0, 0, 0, 0.9);
+            padding: 15px;
+            border-radius: 8px;
+            font-size: 12px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(145, 106, 255, 0.3);
+            max-width: 280px;
+            box-shadow: 0 0 20px rgba(145, 106, 255, 0.2);
+            z-index: 100;
+        }
+        
+        /* Controls */
+        #controls {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.85);
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid rgba(145, 106, 255, 0.3);
+            z-index: 100;
+        }
+        
+        button {
+            background: linear-gradient(135deg, rgba(145, 106, 255, 0.2), rgba(100, 80, 200, 0.2));
+            color: white;
+            border: 1px solid rgba(145, 106, 255, 0.4);
+            padding: 6px 12px;
+            margin: 3px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 12px;
+        }
+        
+        button:hover {
+            background: linear-gradient(135deg, rgba(145, 106, 255, 0.4), rgba(100, 80, 200, 0.4));
+            box-shadow: 0 0 10px rgba(145, 106, 255, 0.5);
+        }
+        
+        /* Hover tooltip */
+        #hover-tooltip {
+            position: absolute;
+            background: rgba(0, 0, 0, 0.95);
+            padding: 10px;
+            border-radius: 6px;
+            border: 1px solid rgba(145, 106, 255, 0.3);
+            font-size: 12px;
+            pointer-events: none;
+            display: none;
+            z-index: 200;
+            max-width: 250px;
+        }
+        
+        /* Legend */
+        #legend {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            background: rgba(0, 0, 0, 0.85);
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid rgba(145, 106, 255, 0.3);
+            z-index: 100;
+            font-size: 11px;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            margin: 5px 0;
+        }
+        
+        .legend-color {
+            width: 20px;
+            height: 3px;
+            margin-right: 8px;
+            border-radius: 2px;
+        }
+    </style>
+</head>
+<body>
+    <!-- View Controls -->
+    <div id="view-controls">
+        <button onclick="setTopDownView()" id="map-view-btn">📍 Map View</button>
+        <button onclick="set3DView()" id="3d-view-btn" class="active">🎮 3D View</button>
+        <button onclick="setIsometricView()" id="iso-view-btn">◳ Isometric</button>
+    </div>
+    
+    <!-- Info Panel -->
+    <div id="info-panel">
+        <div style="color: #916AFF; font-weight: bold; margin-bottom: 10px;">
+            ⚡ NineOneSix Ecosystem
+        </div>
+        <div style="margin-bottom: 10px; font-size: 11px;">
+            <strong>View Mode:</strong> <span id="current-view">3D Perspective</span><br>
+            <strong>Entities:</strong> <span id="entity-count">0</span><br>
+            <strong>Connections:</strong> <span id="connection-count">0</span>
+        </div>
+    </div>
+    
+    <!-- Legend -->
+    <div id="legend">
+        <div style="font-weight: bold; margin-bottom: 8px; color: #916AFF;">Service Rings</div>
+        <div class="legend-item">
+            <div class="legend-color" style="background: #916AFF;"></div>
+            <span>Core Services</span>
+        </div>
+        <div class="legend-item">
+            <div class="legend-color" style="background: #4FC3F7;"></div>
+            <span>Partner Platforms</span>
+        </div>
+        <div class="legend-item">
+            <div class="legend-color" style="background: #666666;"></div>
+            <span>Industry Platforms</span>
+        </div>
+        <div class="legend-item">
+            <div class="legend-color" style="background: #444444;"></div>
+            <span>Applications</span>
+        </div>
+    </div>
+    
+    <!-- Hover Tooltip -->
+    <div id="hover-tooltip"></div>
+    
+    <!-- Controls -->
+    <div id="controls">
+        <button onclick="toggleParticles()" id="particles-btn" class="active">✨ Particles</button>
+        <button onclick="toggleLabels()" id="labels-btn" class="active">🏷️ Labels</button>
+        <button onclick="toggleSectors()" id="sectors-btn" class="active">🥧 Sectors</button>
+        <button onclick="resetView()">🔄 Reset View</button>
+    </div>
+    
+    <!-- Main Canvas -->
+    <div id="canvas-container"></div>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/tween.js@18.6.4/dist/tween.umd.js"></script>
+    <script>
+        // Global state
+        let scene, camera, renderer, raycaster, mouse;
+        let currentView = '3d';
+        let particlesEnabled = true;
+        let labelsEnabled = true;
+        let sectorsEnabled = true;
+        
+        // Data structures
+        const entities = {};
+        const entityMeshes = [];
+        const connectionLines = [];
+        const particleSystems = [];
+        const serviceBands = [];
+        const sectorMeshes = [];
+        const labels = [];
+        
+        // Ring configuration
+        const ringConfig = {
+            core: { inner: 0, outer: 15, height: 0, color: 0x916AFF },
+            partners: { inner: 15, outer: 25, height: 15, color: 0x4FC3F7 },
+            industries: { inner: 25, outer: 40, height: 30, color: 0x666666 },
+            applications: { inner: 40, outer: 55, height: 45, color: 0x444444 }
+        };
+        
+        // Sector configuration
+        const sectorConfig = {
+            healthcare: { start: 0, end: Math.PI / 3, color: 0xFF6B6B },
+            fintech: { start: Math.PI / 3, end: 2 * Math.PI / 3, color: 0x4ECDC4 },
+            homeServices: { start: 2 * Math.PI / 3, end: Math.PI, color: 0xFFB347 },
+            agriculture: { start: Math.PI, end: 4 * Math.PI / 3, color: 0x95E77E },
+            missions: { start: 4 * Math.PI / 3, end: 5 * Math.PI / 3, color: 0x87CEEB },
+            clients: { start: 5 * Math.PI / 3, end: 2 * Math.PI, color: 0xB19CD9 }
+        };
+        
+        // View presets
+        const viewPresets = {
+            topDown: {
+                position: { x: 0, y: 100, z: 1 },
+                lookAt: { x: 0, y: 0, z: 0 },
+                fov: 50
+            },
+            isometric: {
+                position: { x: 60, y: 60, z: 60 },
+                lookAt: { x: 0, y: 20, z: 0 },
+                fov: 60
+            },
+            perspective: {
+                position: { x: 40, y: 50, z: 70 },
+                lookAt: { x: 0, y: 15, z: 0 },
+                fov: 75
+            }
+        };
+        
+        // Complete ecosystem data
+        const ecosystemData = {
+            layers: [
+                {
+                    name: 'Core',
+                    ring: 'core',
+                    entities: [
+                        { id: 'hearth', name: 'Hearth', sector: 'nineonesix', angle: 0, radius: 0.5 },
+                        { id: 'anvil', name: 'Anvil', sector: 'nineonesix', angle: 72, radius: 0.7 },
+                        { id: 'crucible', name: 'Crucible', sector: 'nineonesix', angle: 144, radius: 0.7 },
+                        { id: 'foundry', name: 'Foundry', sector: 'nineonesix', angle: 216, radius: 0.7 },
+                        { id: 'forge', name: 'Forge', sector: 'nineonesix', angle: 288, radius: 0.7 }
+                    ]
+                },
+                {
+                    name: 'Partners',
+                    ring: 'partners',
+                    entities: [
+                        { id: 'tsg', name: 'TSG', sector: 'partner', angle: 90, radius: 0.5 },
+                        { id: 'unified-missions', name: 'Unified Missions', sector: 'partner', angle: 270, radius: 0.5 }
+                    ]
+                },
+                {
+                    name: 'Industries',
+                    ring: 'industries',
+                    entities: [
+                        { id: 'repharm', name: 'RePharm', sector: 'healthcare', angle: 15, radius: 0.6 },
+                        { id: 'lucepta', name: 'Lucepta', sector: 'healthcare', angle: 30, radius: 0.6 },
+                        { id: 'phs', name: 'PHS', sector: 'healthcare', angle: 45, radius: 0.6 },
+                        { id: 'fintech-1', name: 'FinTech Core', sector: 'fintech', angle: 75, radius: 0.5 },
+                        { id: 'fintech-2', name: 'Payment Systems', sector: 'fintech', angle: 90, radius: 0.7 },
+                        { id: 'housie', name: 'Housie', sector: 'homeServices', angle: 135, radius: 0.6 }
+                    ]
+                },
+                {
+                    name: 'Applications',
+                    ring: 'applications',
+                    entities: [
+                        { id: 'ywam', name: 'YWAM', sector: 'missions', angle: 250, radius: 0.5 },
+                        { id: 'fulton', name: 'Fulton', sector: 'missions', angle: 260, radius: 0.6 },
+                        { id: 'cows-r-us', name: 'Cows-R-Us', sector: 'agriculture', angle: 190, radius: 0.5 },
+                        { id: 'lb', name: 'LB', sector: 'clients', angle: 320, radius: 0.5 }
+                    ]
+                }
+            ],
+            connections: [
+                { from: 'hearth', to: 'anvil', type: 'data', strength: 0.9 },
+                { from: 'hearth', to: 'tsg', type: 'financial', strength: 1.0 },
+                { from: 'foundry', to: 'repharm', type: 'services', strength: 0.8 },
+                { from: 'foundry', to: 'housie', type: 'services', strength: 0.8 },
+                { from: 'tsg', to: 'fintech-1', type: 'financial', strength: 0.9 },
+                { from: 'unified-missions', to: 'ywam', type: 'services', strength: 0.7 },
+                { from: 'ywam', to: 'cows-r-us', type: 'community', strength: 0.6 },
+                { from: 'lb', to: 'hearth', type: 'data', strength: 0.8 }
+            ]
+        };
+        
+        // Initialize
+        function init() {
+            setupScene();
+            createServiceRings();
+            createSectorSegments();
+            createEntities();
+            createConnections();
+            createParticles();
+            setupInteractions();
+            animate();
+            
+            // Update counts
+            document.getElementById('entity-count').textContent = Object.keys(entities).length;
+            document.getElementById('connection-count').textContent = ecosystemData.connections.length;
+        }
+        
+        function setupScene() {
+            scene = new THREE.Scene();
+            scene.fog = new THREE.FogExp2(0x0a0a0a, 0.002);
+            
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.set(40, 50, 70);
+            camera.lookAt(0, 15, 0);
+            
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(window.devicePixelRatio);
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            document.getElementById('canvas-container').appendChild(renderer.domElement);
+            
+            raycaster = new THREE.Raycaster();
+            mouse = new THREE.Vector2();
+            
+            // Lighting
+            const ambientLight = new THREE.AmbientLight(0x404040, 0.6);
+            scene.add(ambientLight);
+            
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+            directionalLight.position.set(30, 60, 30);
+            directionalLight.castShadow = true;
+            scene.add(directionalLight);
+            
+            const purpleLight = new THREE.PointLight(0x916AFF, 0.5, 100);
+            purpleLight.position.set(0, 10, 0);
+            scene.add(purpleLight);
+        }
+        
+        function createServiceRings() {
+            Object.entries(ringConfig).forEach(([name, config]) => {
+                // Create ring geometry
+                const shape = new THREE.Shape();
+                const outerRadius = config.outer;
+                const innerRadius = config.inner;
+                
+                // Outer circle
+                shape.moveTo(outerRadius, 0);
+                for (let i = 0; i <= 64; i++) {
+                    const angle = (i / 64) * Math.PI * 2;
+                    shape.lineTo(Math.cos(angle) * outerRadius, Math.sin(angle) * outerRadius);
+                }
+                
+                // Inner circle (hole)
+                if (innerRadius > 0) {
+                    const hole = new THREE.Path();
+                    hole.moveTo(innerRadius, 0);
+                    for (let i = 0; i <= 64; i++) {
+                        const angle = (i / 64) * Math.PI * 2;
+                        hole.lineTo(Math.cos(angle) * innerRadius, Math.sin(angle) * innerRadius);
+                    }
+                    shape.holes.push(hole);
+                }
+                
+                const geometry = new THREE.ShapeGeometry(shape);
+                const material = new THREE.MeshPhongMaterial({
+                    color: config.color,
+                    transparent: true,
+                    opacity: 0.15,
+                    side: THREE.DoubleSide,
+                    emissive: config.color,
+                    emissiveIntensity: 0.05
+                });
+                
+                const ring = new THREE.Mesh(geometry, material);
+                ring.rotation.x = -Math.PI / 2;
+                ring.position.y = config.height * 0.1; // Subtle height difference
+                ring.receiveShadow = true;
+                ring.userData = { name: name, type: 'ring' };
+                serviceBands.push(ring);
+                scene.add(ring);
+                
+                // Add ring border
+                const borderGeometry = new THREE.TorusGeometry((outerRadius + innerRadius) / 2, 0.2, 8, 64);
+                const borderMaterial = new THREE.MeshPhongMaterial({
+                    color: config.color,
+                    emissive: config.color,
+                    emissiveIntensity: 0.3
+                });
+                const border = new THREE.Mesh(borderGeometry, borderMaterial);
+                border.rotation.x = Math.PI / 2;
+                border.position.y = config.height * 0.1 + 0.1;
+                scene.add(border);
+            });
+        }
+        
+        function createSectorSegments() {
+            if (!sectorsEnabled) return;
+            
+            Object.entries(sectorConfig).forEach(([name, config]) => {
+                // Create sector lines
+                const points = [];
+                const origin = new THREE.Vector3(0, 0, 0);
+                
+                // Start line
+                const startX = Math.cos(config.start) * 60;
+                const startZ = Math.sin(config.start) * 60;
+                points.push(origin, new THREE.Vector3(startX, 0, startZ));
+                
+                const lineGeometry = new THREE.BufferGeometry().setFromPoints(points);
+                const lineMaterial = new THREE.LineBasicMaterial({
+                    color: config.color,
+                    transparent: true,
+                    opacity: 0.2
+                });
+                
+                const line = new THREE.Line(lineGeometry, lineMaterial);
+                line.userData = { sector: name, type: 'sector-line' };
+                sectorMeshes.push(line);
+                scene.add(line);
+            });
+        }
+        
+        function positionInRing(angle, radius, ringConfig) {
+            const actualRadius = ringConfig.inner + (ringConfig.outer - ringConfig.inner) * radius;
+            const radians = (angle * Math.PI) / 180;
+            return {
+                x: Math.cos(radians) * actualRadius,
+                z: Math.sin(radians) * actualRadius
+            };
+        }
+        
+        function createEntities() {
+            ecosystemData.layers.forEach(layer => {
+                const ring = ringConfig[layer.ring];
+                
+                layer.entities.forEach(entity => {
+                    const pos = positionInRing(entity.angle, entity.radius, ring);
+                    
+                    // Create cylinder for dual-view optimization
+                    const connectionCount = ecosystemData.connections.filter(c => 
+                        c.from === entity.id || c.to === entity.id
+                    ).length;
+                    const height = 2 + connectionCount * 0.8;
+                    
+                    const geometry = new THREE.CylinderGeometry(1.5, 1.5, height, 16);
+                    const material = new THREE.MeshPhongMaterial({
+                        color: getSectorColor(entity.sector),
+                        emissive: getSectorColor(entity.sector),
+                        emissiveIntensity: 0.1
+                    });
+                    
+                    const mesh = new THREE.Mesh(geometry, material);
+                    mesh.position.set(pos.x, ring.height + height/2, pos.z);
+                    mesh.castShadow = true;
+                    mesh.receiveShadow = true;
+                    mesh.userData = entity;
+                    
+                    // Add glow
+                    const glowGeometry = new THREE.CylinderGeometry(1.8, 1.8, height * 1.1, 16);
+                    const glowMaterial = new THREE.MeshBasicMaterial({
+                        color: getSectorColor(entity.sector),
+                        transparent: true,
+                        opacity: 0.2
+                    });
+                    const glow = new THREE.Mesh(glowGeometry, glowMaterial);
+                    mesh.add(glow);
+                    
+                    // Create label
+                    const label = createTextSprite(entity.name, getSectorColor(entity.sector));
+                    label.position.y = height/2 + 2;
+                    mesh.add(label);
+                    labels.push(label);
+                    
+                    entities[entity.id] = {
+                        mesh: mesh,
+                        data: entity,
+                        ring: ring,
+                        height: height,
+                        label: label
+                    };
+                    entityMeshes.push(mesh);
+                    scene.add(mesh);
+                });
+            });
+        }
+        
+        function getSectorColor(sector) {
+            const colors = {
+                nineonesix: 0x916AFF,
+                partner: 0x4FC3F7,
+                healthcare: 0xFF6B6B,
+                fintech: 0x4ECDC4,
+                homeServices: 0xFFB347,
+                agriculture: 0x95E77E,
+                missions: 0x87CEEB,
+                clients: 0xB19CD9
+            };
+            return colors[sector] || 0x666666;
+        }
+        
+        function createTextSprite(text, color) {
+            const canvas = document.createElement('canvas');
+            const context = canvas.getContext('2d');
+            canvas.width = 256;
+            canvas.height = 64;
+            
+            context.fillStyle = '#000000';
+            context.fillRect(0, 0, canvas.width, canvas.height);
+            
+            context.font = 'Bold 24px Inter';
+            context.fillStyle = '#' + color.toString(16).padStart(6, '0');
+            context.textAlign = 'center';
+            context.textBaseline = 'middle';
+            context.fillText(text, canvas.width/2, canvas.height/2);
+            
+            const texture = new THREE.Texture(canvas);
+            texture.needsUpdate = true;
+            
+            const spriteMaterial = new THREE.SpriteMaterial({
+                map: texture,
+                transparent: true,
+                opacity: 0.9
+            });
+            
+            const sprite = new THREE.Sprite(spriteMaterial);
+            sprite.scale.set(4, 1, 1);
+            return sprite;
+        }
+        
+        function createConnections() {
+            ecosystemData.connections.forEach(conn => {
+                const from = entities[conn.from];
+                const to = entities[conn.to];
+                
+                if (from && to) {
+                    const fromPos = from.mesh.position;
+                    const toPos = to.mesh.position;
+                    
+                    // Create curved connection
+                    const curve = new THREE.CatmullRomCurve3([
+                        fromPos.clone(),
+                        new THREE.Vector3(
+                            (fromPos.x + toPos.x) / 2,
+                            Math.max(fromPos.y, toPos.y) + 10,
+                            (fromPos.z + toPos.z) / 2
+                        ),
+                        toPos.clone()
+                    ]);
+                    
+                    const points = curve.getPoints(50);
+                    const geometry = new THREE.BufferGeometry().setFromPoints(points);
+                    
+                    const typeColors = {
+                        financial: 0xFFD700,
+                        data: 0x00FFFF,
+                        services: 0x916AFF,
+                        community: 0x95E77E
+                    };
+                    
+                    const material = new THREE.LineBasicMaterial({
+                        color: typeColors[conn.type] || 0x666666,
+                        transparent: true,
+                        opacity: conn.strength * 0.5,
+                        linewidth: 2
+                    });
+                    
+                    const line = new THREE.Line(geometry, material);
+                    line.userData = { connection: conn, curve: curve };
+                    connectionLines.push(line);
+                    scene.add(line);
+                }
+            });
+        }
+        
+        function createParticles() {
+            connectionLines.forEach(line => {
+                const particles = [];
+                const curve = line.userData.curve;
+                
+                for (let i = 0; i < 3; i++) {
+                    const geometry = new THREE.SphereGeometry(0.3, 8, 8);
+                    const material = new THREE.MeshBasicMaterial({
+                        color: line.material.color,
+                        transparent: true,
+                        opacity: 0.8
+                    });
+                    
+                    const particle = new THREE.Mesh(geometry, material);
+                    particle.userData = {
+                        progress: i / 3,
+                        speed: 0.003,
+                        curve: curve
+                    };
+                    
+                    particles.push(particle);
+                    scene.add(particle);
+                }
+                
+                particleSystems.push({ particles: particles, active: true });
+            });
+        }
+        
+        function setupInteractions() {
+            window.addEventListener('mousemove', onMouseMove);
+            window.addEventListener('resize', onWindowResize);
+        }
+        
+        function onMouseMove(event) {
+            mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+            mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+            
+            raycaster.setFromCamera(mouse, camera);
+            const intersects = raycaster.intersectObjects(entityMeshes);
+            
+            const tooltip = document.getElementById('hover-tooltip');
+            
+            if (intersects.length > 0) {
+                const entity = intersects[0].object.userData;
+                tooltip.innerHTML = `<strong>${entity.name}</strong><br>Sector: ${entity.sector}`;
+                tooltip.style.display = 'block';
+                tooltip.style.left = event.clientX + 10 + 'px';
+                tooltip.style.top = event.clientY - 40 + 'px';
+            } else {
+                tooltip.style.display = 'none';
+            }
+        }
+        
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+        
+        // View transitions
+        function transitionToView(preset, duration = 1500) {
+            const startPos = camera.position.clone();
+            const targetPos = new THREE.Vector3(preset.position.x, preset.position.y, preset.position.z);
+            const startTime = Date.now();
+            
+            function updateCamera() {
+                const elapsed = Date.now() - startTime;
+                const progress = Math.min(elapsed / duration, 1);
+                const eased = easeInOutCubic(progress);
+                
+                camera.position.lerpVectors(startPos, targetPos, eased);
+                camera.lookAt(preset.lookAt.x, preset.lookAt.y, preset.lookAt.z);
+                camera.fov = preset.fov;
+                camera.updateProjectionMatrix();
+                
+                if (progress < 1) {
+                    requestAnimationFrame(updateCamera);
+                } else {
+                    updateViewElements();
+                }
+            }
+            
+            updateCamera();
+        }
+        
+        function easeInOutCubic(t) {
+            return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+        }
+        
+        function updateViewElements() {
+            // Update entity heights based on view
+            const isTopDown = currentView === 'topDown';
+            const compression = isTopDown ? 0.1 : 1;
+            
+            Object.values(entities).forEach(entity => {
+                const targetY = entity.ring.height * compression + entity.height/2;
+                entity.mesh.position.y = targetY;
+                
+                // Update label visibility
+                if (entity.label) {
+                    entity.label.visible = labelsEnabled && (!isTopDown || camera.position.y < 80);
+                }
+            });
+            
+            // Update service bands
+            serviceBands.forEach((band, index) => {
+                band.position.y = Object.values(ringConfig)[index].height * compression * 0.1;
+            });
+        }
+        
+        window.setTopDownView = function() {
+            currentView = 'topDown';
+            transitionToView(viewPresets.topDown);
+            document.getElementById('current-view').textContent = 'Map View';
+            updateButtonStates('map-view-btn');
+        };
+        
+        window.set3DView = function() {
+            currentView = '3d';
+            transitionToView(viewPresets.perspective);
+            document.getElementById('current-view').textContent = '3D Perspective';
+            updateButtonStates('3d-view-btn');
+        };
+        
+        window.setIsometricView = function() {
+            currentView = 'isometric';
+            transitionToView(viewPresets.isometric);
+            document.getElementById('current-view').textContent = 'Isometric';
+            updateButtonStates('iso-view-btn');
+        };
+        
+        function updateButtonStates(activeId) {
+            document.querySelectorAll('#view-controls button').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            document.getElementById(activeId).classList.add('active');
+        }
+        
+        window.toggleParticles = function() {
+            particlesEnabled = !particlesEnabled;
+            particleSystems.forEach(system => {
+                system.particles.forEach(p => p.visible = particlesEnabled);
+            });
+            document.getElementById('particles-btn').classList.toggle('active');
+        };
+        
+        window.toggleLabels = function() {
+            labelsEnabled = !labelsEnabled;
+            labels.forEach(label => label.visible = labelsEnabled);
+            document.getElementById('labels-btn').classList.toggle('active');
+        };
+        
+        window.toggleSectors = function() {
+            sectorsEnabled = !sectorsEnabled;
+            sectorMeshes.forEach(mesh => mesh.visible = sectorsEnabled);
+            document.getElementById('sectors-btn').classList.toggle('active');
+        };
+        
+        window.resetView = function() {
+            set3DView();
+        };
+        
+        function animate() {
+            requestAnimationFrame(animate);
+            
+            // Animate particles
+            if (particlesEnabled) {
+                particleSystems.forEach(system => {
+                    system.particles.forEach(particle => {
+                        particle.userData.progress += particle.userData.speed;
+                        if (particle.userData.progress > 1) {
+                            particle.userData.progress = 0;
+                        }
+                        
+                        const point = particle.userData.curve.getPoint(particle.userData.progress);
+                        particle.position.copy(point);
+                    });
+                });
+            }
+            
+            // Update labels to face camera
+            if (labelsEnabled) {
+                labels.forEach(label => {
+                    if (label.visible) {
+                        label.lookAt(camera.position);
+                    }
+                });
+            }
+            
+            // Subtle rotation for visual interest
+            scene.rotation.y += 0.0002;
+            
+            renderer.render(scene, camera);
+        }
+        
+        // Initialize when DOM is ready
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', init);
+        } else {
+            init();
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,1736 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NineOneSix Ecosystem - Advanced Interactive Visualization</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            overflow: hidden;
+            font-family: 'Inter', 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #0a0a0a, #1a1a2e, #16213e);
+            color: white;
+        }
+        
+        #canvas-container {
+            width: 100vw;
+            height: 100vh;
+            position: relative;
+            z-index: 1;
+        }
+        
+        #canvas-container canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+        
+        /* Main UI Panels */
+        #info-panel {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: rgba(0, 0, 0, 0.9);
+            padding: 15px;
+            border-radius: 8px;
+            font-size: 12px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(145, 106, 255, 0.3);
+            max-width: 280px;
+            box-shadow: 0 0 20px rgba(145, 106, 255, 0.2);
+            z-index: 100;
+        }
+        
+        /* Search Bar */
+        #search-container {
+            position: absolute;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.85);
+            padding: 10px;
+            border-radius: 25px;
+            border: 1px solid rgba(145, 106, 255, 0.3);
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        #search-input {
+            background: transparent;
+            border: none;
+            color: white;
+            padding: 5px 10px;
+            width: 250px;
+            outline: none;
+            font-size: 14px;
+        }
+        
+        #search-input::placeholder {
+            color: rgba(255, 255, 255, 0.5);
+        }
+        
+        #search-results {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: rgba(0, 0, 0, 0.95);
+            border-radius: 8px;
+            margin-top: 5px;
+            max-height: 200px;
+            overflow-y: auto;
+            display: none;
+        }
+        
+        .search-result {
+            padding: 8px 15px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        
+        .search-result:hover {
+            background: rgba(145, 106, 255, 0.2);
+        }
+        
+        /* Mini Map */
+        #minimap {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            width: 200px;
+            height: 150px;
+            background: rgba(0, 0, 0, 0.8);
+            border: 2px solid rgba(145, 106, 255, 0.4);
+            border-radius: 8px;
+            overflow: hidden;
+            z-index: 100;
+        }
+        
+        #minimap-label {
+            position: absolute;
+            top: 5px;
+            left: 5px;
+            font-size: 10px;
+            color: rgba(255, 255, 255, 0.7);
+        }
+        
+        /* Breadcrumb Trail */
+        #breadcrumb {
+            position: absolute;
+            top: 60px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.7);
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 12px;
+            display: none;
+            z-index: 100;
+        }
+        
+        .breadcrumb-item {
+            color: #916AFF;
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+        
+        .breadcrumb-item:hover {
+            color: #B19CD9;
+        }
+        
+        .breadcrumb-separator {
+            margin: 0 8px;
+            color: rgba(255, 255, 255, 0.5);
+        }
+        
+        /* Timeline Slider */
+        #timeline-container {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.85);
+            padding: 15px 25px;
+            border-radius: 8px;
+            border: 1px solid rgba(145, 106, 255, 0.3);
+            z-index: 100;
+        }
+        
+        #timeline-slider {
+            width: 300px;
+            margin: 0 10px;
+        }
+        
+        .timeline-label {
+            font-size: 12px;
+            margin-bottom: 5px;
+            text-align: center;
+        }
+        
+        /* Story Mode Panel */
+        #story-panel {
+            position: absolute;
+            top: 50%;
+            right: 20px;
+            transform: translateY(-50%);
+            background: rgba(0, 0, 0, 0.9);
+            padding: 20px;
+            border-radius: 8px;
+            border: 1px solid rgba(145, 106, 255, 0.3);
+            max-width: 300px;
+            display: none;
+            z-index: 100;
+        }
+        
+        .story-title {
+            font-size: 16px;
+            font-weight: bold;
+            color: #916AFF;
+            margin-bottom: 10px;
+        }
+        
+        .story-content {
+            font-size: 13px;
+            line-height: 1.5;
+            margin-bottom: 15px;
+        }
+        
+        .story-nav {
+            display: flex;
+            justify-content: space-between;
+        }
+        
+        /* Hover Details Tooltip */
+        #hover-tooltip {
+            position: absolute;
+            background: rgba(0, 0, 0, 0.95);
+            padding: 10px;
+            border-radius: 6px;
+            border: 1px solid rgba(145, 106, 255, 0.3);
+            font-size: 12px;
+            pointer-events: none;
+            display: none;
+            z-index: 200;
+            max-width: 250px;
+        }
+        
+        /* Connection Explorer */
+        #connection-info {
+            position: absolute;
+            background: rgba(0, 0, 0, 0.9);
+            padding: 10px;
+            border-radius: 6px;
+            border: 1px solid rgba(255, 215, 0, 0.5);
+            font-size: 12px;
+            display: none;
+            z-index: 200;
+        }
+        
+        /* Filter Panel */
+        #filter-panel {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: rgba(0, 0, 0, 0.85);
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid rgba(145, 106, 255, 0.3);
+            z-index: 100;
+        }
+        
+        .filter-title {
+            font-size: 14px;
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: #916AFF;
+        }
+        
+        .filter-option {
+            display: flex;
+            align-items: center;
+            margin: 5px 0;
+            cursor: pointer;
+        }
+        
+        .filter-checkbox {
+            width: 16px;
+            height: 16px;
+            margin-right: 8px;
+            background: transparent;
+            border: 2px solid #916AFF;
+            border-radius: 3px;
+            position: relative;
+        }
+        
+        .filter-checkbox.checked::after {
+            content: '✓';
+            position: absolute;
+            top: -2px;
+            left: 2px;
+            color: #916AFF;
+        }
+        
+        /* Control Buttons */
+        #controls {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.85);
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid rgba(145, 106, 255, 0.3);
+            z-index: 100;
+        }
+        
+        button {
+            background: linear-gradient(135deg, rgba(145, 106, 255, 0.2), rgba(100, 80, 200, 0.2));
+            color: white;
+            border: 1px solid rgba(145, 106, 255, 0.4);
+            padding: 6px 12px;
+            margin: 3px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 12px;
+        }
+        
+        button:hover {
+            background: linear-gradient(135deg, rgba(145, 106, 255, 0.4), rgba(100, 80, 200, 0.4));
+            box-shadow: 0 0 10px rgba(145, 106, 255, 0.5);
+        }
+        
+        button.active {
+            background: linear-gradient(135deg, rgba(145, 106, 255, 0.6), rgba(100, 80, 200, 0.6));
+        }
+        
+        /* Loading and transitions */
+        .fade-in {
+            animation: fadeIn 0.3s ease-in;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.3);
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: rgba(145, 106, 255, 0.5);
+            border-radius: 4px;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(145, 106, 255, 0.7);
+        }
+    </style>
+</head>
+<body>
+    <!-- Search Bar -->
+    <div id="search-container">
+        <span>🔍</span>
+        <input type="text" id="search-input" placeholder="Search entities...">
+        <div id="search-results"></div>
+    </div>
+    
+    <!-- Breadcrumb Trail -->
+    <div id="breadcrumb">
+        <span class="breadcrumb-item">Ecosystem</span>
+    </div>
+    
+    <!-- Info Panel -->
+    <div id="info-panel">
+        <div style="color: #916AFF; font-weight: bold; margin-bottom: 10px;">
+            ⚡ NineOneSix Ecosystem Explorer
+        </div>
+        <div style="margin-bottom: 10px; font-size: 11px;">
+            <strong>Navigation:</strong><br>
+            🔍 Search entities above<br>
+            🖱️ Hover for quick info<br>
+            🎯 Click entities/connections<br>
+            📖 Story mode available
+        </div>
+        <div id="current-focus" style="margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(145, 106, 255, 0.2);">
+            <strong>Current Focus:</strong> Overview
+        </div>
+    </div>
+    
+    <!-- Mini Map -->
+    <div id="minimap">
+        <div id="minimap-label">System Overview</div>
+        <canvas id="minimap-canvas" width="200" height="150"></canvas>
+    </div>
+    
+    <!-- Timeline -->
+    <div id="timeline-container">
+        <div class="timeline-label">Ecosystem Timeline: <span id="timeline-year">Present</span></div>
+        <input type="range" id="timeline-slider" min="0" max="100" value="100">
+    </div>
+    
+    <!-- Story Panel -->
+    <div id="story-panel">
+        <div class="story-title" id="story-title">Welcome to NineOneSix</div>
+        <div class="story-content" id="story-content">
+            Explore the interconnected ecosystem of businesses, platforms, and communities powered by NineOneSix Systems.
+        </div>
+        <div class="story-nav">
+            <button id="story-prev">← Previous</button>
+            <button id="story-next">Next →</button>
+        </div>
+    </div>
+    
+    <!-- Filter Panel -->
+    <div id="filter-panel">
+        <div class="filter-title">Connection Filters</div>
+        <div class="filter-option" data-filter="financial">
+            <div class="filter-checkbox checked"></div>
+            <span>Financial Flow</span>
+        </div>
+        <div class="filter-option" data-filter="data">
+            <div class="filter-checkbox checked"></div>
+            <span>Data Exchange</span>
+        </div>
+        <div class="filter-option" data-filter="services">
+            <div class="filter-checkbox checked"></div>
+            <span>Services</span>
+        </div>
+        <div class="filter-option" data-filter="community">
+            <div class="filter-checkbox checked"></div>
+            <span>Community</span>
+        </div>
+    </div>
+    
+    <!-- Hover Tooltip -->
+    <div id="hover-tooltip"></div>
+    
+    <!-- Connection Info -->
+    <div id="connection-info"></div>
+    
+    <!-- Controls -->
+    <div id="controls">
+        <button onclick="toggleStoryMode()" id="story-btn">📖 Story Mode</button>
+        <button onclick="toggleParticles()" id="particles-btn" class="active">✨ Particles</button>
+        <button onclick="toggleBreathing()" id="breathing-btn">🫁 Breathing</button>
+        <button onclick="toggleClouds()" id="clouds-btn" class="active">☁️ Sector Clouds</button>
+        <button onclick="resetView()">🔄 Reset View</button>
+    </div>
+    
+    <!-- Main Canvas -->
+    <div id="canvas-container"></div>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+        // Debug: Verify Three.js is loaded
+        console.log('THREE.js loaded:', typeof THREE !== 'undefined');
+        if (typeof THREE === 'undefined') {
+            console.error('CRITICAL: Three.js failed to load!');
+        } else {
+            console.log('Three.js version:', THREE.REVISION);
+        }
+        // Create namespace for better organization
+        const NineOneSixViz = {
+            // Global state
+            scene: null,
+            camera: null,
+            renderer: null,
+            raycaster: null,
+            mouse: null,
+            particlesEnabled: true,
+            breathingEnabled: false,
+            cloudsEnabled: true,
+            storyMode: false,
+            currentStoryStep: 0,
+            hoveredEntity: null,
+            selectedPath: [],
+            minimapRenderer: null,
+            minimapCamera: null,
+            lastFrameTime: 0,
+            minimapFrame: 0,
+            resizeTimeout: null,
+            
+            // Data structures
+            entities: {},
+            entityMeshes: [],
+            connectionLines: [],
+            particleSystems: [],
+            sectorClouds: [],
+            constellations: []
+        };
+        
+        // Legacy global variables for backward compatibility
+        let scene = null, camera = null, renderer = null, raycaster = null, mouse = null;
+        let particlesEnabled = true, breathingEnabled = false, cloudsEnabled = true;
+        let storyMode = false, currentStoryStep = 0, hoveredEntity = null, selectedPath = [];
+        let minimapRenderer = null, minimapCamera = null, lastFrameTime = 0, minimapFrame = 0, resizeTimeout = null;
+        
+        // Data structures
+        const entities = {};
+        const entityMeshes = [];
+        const connectionLines = [];
+        const particleSystems = [];
+        const sectorClouds = [];
+        const constellations = [];
+        
+        // Particle pooling system
+        class ParticlePool {
+            constructor(size, material) {
+                this.particles = [];
+                this.available = [];
+                
+                for (let i = 0; i < size; i++) {
+                    const particle = new THREE.Mesh(
+                        new THREE.SphereGeometry(0.2, 6, 6), // Reduced segments
+                        material
+                    );
+                    this.particles.push(particle);
+                    this.available.push(particle);
+                }
+            }
+            
+            get() {
+                return this.available.pop();
+            }
+            
+            release(particle) {
+                particle.visible = false;
+                this.available.push(particle);
+            }
+        }
+        
+        // Missing function: createTextSprite
+        function createTextSprite(text, color = '#FFFFFF', fontSize = 48) {
+            const canvas = document.createElement('canvas');
+            const context = canvas.getContext('2d');
+            canvas.width = 512;
+            canvas.height = 128;
+            
+            // Clear canvas with transparency
+            context.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // Draw text
+            context.font = `Bold ${fontSize}px Inter, Arial`;
+            context.fillStyle = color;
+            context.textAlign = 'center';
+            context.textBaseline = 'middle';
+            context.shadowColor = 'rgba(0,0,0,0.5)';
+            context.shadowBlur = 4;
+            context.fillText(text, canvas.width / 2, canvas.height / 2);
+            
+            const texture = new THREE.Texture(canvas);
+            texture.needsUpdate = true;
+            
+            const spriteMaterial = new THREE.SpriteMaterial({
+                map: texture,
+                transparent: true,
+                opacity: 0.9
+            });
+            
+            const sprite = new THREE.Sprite(spriteMaterial);
+            sprite.scale.set(8, 2, 1);
+            
+            return sprite;
+        }
+        
+        // Story mode content
+        const storySteps = [
+            {
+                title: "The Foundation",
+                content: "At the core lies NineOneSix Systems - five interconnected utilities that power the entire ecosystem. Hearth provides business architecture, while Anvil, Crucible, Foundry, and Forge offer essential business services.",
+                focus: ['hearth', 'anvil', 'crucible', 'foundry', 'forge'],
+                connections: []
+            },
+            {
+                title: "Strategic Partnerships",
+                content: "TSG serves as the investment arm for select Hearth clients and Foundry ventures. Unified Missions focuses on education and community impact.",
+                focus: ['tsg', 'unified-missions'],
+                connections: ['hearth-tsg', 'foundry-tsg']
+            },
+            {
+                title: "Healthcare Innovation",
+                content: "The healthcare sector thrives with RePharm, Lucepta, and PHS - all Foundry graduates utilizing the full NineOneSix ecosystem.",
+                focus: ['repharm', 'lucepta', 'phs', 'healthcare-network'],
+                connections: ['foundry-repharm', 'foundry-lucepta']
+            },
+            {
+                title: "Community Impact",
+                content: "Cows-R-Us, a Foundry-incubated cattle farm, connects with YWAM and Fulton in a community project that demonstrates the ecosystem's social impact.",
+                focus: ['cows-r-us', 'ywam', 'fulton'],
+                connections: ['ywam-fulton', 'ywam-cows-r-us', 'fulton-cows-r-us']
+            },
+            {
+                title: "The Living Ecosystem",
+                content: "Every connection represents value exchange - financial, data, services, or community impact. Watch as particles flow through the network, showing the constant movement of resources.",
+                focus: [],
+                connections: 'all'
+            }
+        ];
+        
+        // Add main methods to namespace
+        NineOneSixViz.init = function() {
+            this.setupScene();
+            this.createEcosystem();
+            this.setupInteractions();
+            this.animate();
+        };
+        
+        NineOneSixViz.setupScene = function() {
+            // Scene setup
+            this.scene = new THREE.Scene();
+            this.scene.fog = new THREE.FogExp2(0x0a0a0a, 0.001);
+            
+            // Camera
+            this.camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            this.camera.position.set(60, 50, 60);
+            this.camera.lookAt(0, 25, 0);
+            
+            // Renderer
+            this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            this.renderer.setSize(window.innerWidth, window.innerHeight);
+            this.renderer.setPixelRatio(window.devicePixelRatio);
+            document.getElementById('canvas-container').appendChild(this.renderer.domElement);
+            
+            // Raycaster for interaction
+            this.raycaster = new THREE.Raycaster();
+            this.mouse = new THREE.Vector2();
+            
+            // Sync with legacy globals for backward compatibility FIRST
+            scene = this.scene;
+            camera = this.camera;
+            renderer = this.renderer;
+            raycaster = this.raycaster;
+            mouse = this.mouse;
+            minimapRenderer = this.minimapRenderer;
+            minimapCamera = this.minimapCamera;
+            
+            // Mini-map setup
+            setupMinimap();
+            
+            // Lighting (now that scene is set)
+            setupLighting();
+        };
+        
+        NineOneSixViz.createEcosystem = function() {
+            createEcosystem();
+        };
+        
+        NineOneSixViz.setupInteractions = function() {
+            setupInteractions();
+        };
+        
+        NineOneSixViz.animate = function() {
+            animate();
+        };
+        
+        // Initialize Three.js (legacy function for backward compatibility)
+        function init() {
+            NineOneSixViz.init();
+        }
+        
+        function setupMinimap() {
+            // Temporarily disable minimap to test
+            console.log('Minimap disabled for testing');
+            return;
+        }
+        
+        function setupLighting() {
+            const ambientLight = new THREE.AmbientLight(0x404040, 0.5);
+            scene.add(ambientLight);
+            
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 0.6);
+            directionalLight.position.set(30, 60, 30);
+            scene.add(directionalLight);
+            
+            const purpleLight = new THREE.PointLight(0x916AFF, 0.4, 100);
+            purpleLight.position.set(0, 10, 0);
+            scene.add(purpleLight);
+            
+            const cyanLight = new THREE.PointLight(0x4FC3F7, 0.3, 80);
+            cyanLight.position.set(0, 30, 0);
+            scene.add(cyanLight);
+        }
+        
+        // Complete ecosystem data with all entities and connections
+        const ecosystemData = {
+            layers: [
+                {
+                    name: 'NineOneSix Foundation',
+                    height: 0,
+                    radius: 40,
+                    color: 0x916AFF,
+                    entities: [
+                        { id: 'hearth', name: 'Hearth', description: 'Business architecture & tax planning', sector: 'nineonesix', x: 0, z: 0, size: 2.5 },
+                        { id: 'anvil', name: 'Anvil', description: 'Business OS with benefits & retention', sector: 'nineonesix', x: -18, z: -10, size: 2 },
+                        { id: 'crucible', name: 'Crucible', description: 'Networking group platform', sector: 'nineonesix', x: 18, z: -10, size: 2 },
+                        { id: 'foundry', name: 'Foundry', description: 'Business incubator/accelerator', sector: 'nineonesix', x: -12, z: 12, size: 2 },
+                        { id: 'forge', name: 'Forge', description: 'Business services (dev, ops, marketing)', sector: 'nineonesix', x: 12, z: 12, size: 2 }
+                    ]
+                },
+                {
+                    name: 'Partner Platforms',
+                    height: 15,
+                    radius: 35,
+                    color: 0x4FC3F7,
+                    entities: [
+                        { id: 'tsg', name: 'TSG', description: 'Private investment firm', sector: 'partner', x: -18, z: 0, size: 2.2 },
+                        { id: 'unified-missions', name: 'Unified Missions', description: 'Mission training & fundraising', sector: 'partner', x: 18, z: 0, size: 2.2 }
+                    ]
+                },
+                {
+                    name: 'Industry Platforms',
+                    height: 32,
+                    radius: 45,
+                    color: 0x666666,
+                    entities: [
+                        // Healthcare Sector (Red cloud at x:-25)
+                        { id: 'repharm', name: 'RePharm', description: 'Healthcare - Foundry graduate', sector: 'healthcare', x: -25, z: -15, size: 1.5 },
+                        { id: 'lucepta', name: 'Lucepta', description: 'Healthcare - Foundry graduate', sector: 'healthcare', x: -25, z: 0, size: 1.5 },
+                        { id: 'phs', name: 'PHS', description: 'Healthcare services', sector: 'healthcare', x: -25, z: 15, size: 1.5 },
+                        { id: 'healthcare-network', name: 'Healthcare Network', description: 'Crucible network group', sector: 'healthcare', x: -35, z: 0, size: 1.2 },
+                        
+                        // FinTech Sector (Teal cloud at x:0, z:-25)
+                        { id: 'fintech-1', name: 'FinTech Infrastructure', description: 'Infrastructure for Anvil', sector: 'fintech', x: 0, z: -25, size: 1.3 },
+                        { id: 'fintech-2', name: 'Payment Processing', description: 'Payment systems', sector: 'fintech', x: 10, z: -25, size: 1.3 },
+                        { id: 'fintech-3', name: 'Banking Infrastructure', description: 'Banking systems', sector: 'fintech', x: -10, z: -25, size: 1.3 },
+                        
+                        // Home Services Sector (Orange cloud at x:25)
+                        { id: 'housie', name: 'Housie', description: 'Home services - Foundry graduate', sector: 'home-services', x: 25, z: 0, size: 1.5 },
+                        { id: 'home-services-network', name: 'Home Services Network', description: 'Crucible network group', sector: 'home-services', x: 35, z: 0, size: 1.2 }
+                    ]
+                },
+                {
+                    name: 'Applications & Projects',
+                    height: 50,
+                    radius: 35,
+                    color: 0x444444,
+                    entities: [
+                        // Unified Missions Portfolio
+                        { id: 'ywam', name: 'YWAM', description: 'Mission organization', sector: 'missions', x: 15, z: -10, size: 1.3 },
+                        { id: 'fulton', name: 'Fulton', description: 'Community initiative', sector: 'missions', x: 20, z: 0, size: 1.3 },
+                        { id: 'education', name: 'Education', description: 'Educational programs', sector: 'missions', x: 10, z: 10, size: 1.2 },
+                        { id: 'rei', name: 'REI', description: 'Unified Missions project', sector: 'missions', x: 25, z: 10, size: 1.2 },
+                        { id: 'ffcu', name: 'FFCU', description: 'Unified Missions project', sector: 'missions', x: 30, z: -5, size: 1.2 },
+                        
+                        // Foundry Portfolio
+                        { id: 'cows-r-us', name: 'Cows-R-Us', description: 'Cattle farm - Community project', sector: 'agriculture', x: 0, z: 0, size: 1.5 },
+                        
+                        // Direct Clients
+                        { id: 'lb', name: 'LB', description: 'Direct client - Uses Hearth', sector: 'client', x: -15, z: 0, size: 1.3 }
+                    ]
+                }
+            ],
+            connections: [
+                // NineOneSix internal mesh
+                { from: 'hearth', to: 'anvil', strength: 0.9, type: 'data' },
+                { from: 'hearth', to: 'crucible', strength: 0.9, type: 'data' },
+                { from: 'hearth', to: 'foundry', strength: 0.8, type: 'services' },
+                { from: 'hearth', to: 'forge', strength: 0.8, type: 'services' },
+                { from: 'anvil', to: 'crucible', strength: 0.7, type: 'data' },
+                { from: 'anvil', to: 'forge', strength: 0.7, type: 'services' },
+                { from: 'crucible', to: 'foundry', strength: 0.7, type: 'services' },
+                { from: 'foundry', to: 'forge', strength: 0.8, type: 'services' },
+                
+                // Exclusive pathway
+                { from: 'hearth', to: 'tsg', strength: 1.0, type: 'financial' },
+                { from: 'tsg', to: 'foundry', strength: 0.9, type: 'financial' },
+                
+                // Foundry graduates
+                { from: 'foundry', to: 'repharm', strength: 0.9, type: 'services' },
+                { from: 'foundry', to: 'lucepta', strength: 0.9, type: 'services' },
+                { from: 'foundry', to: 'housie', strength: 0.9, type: 'services' },
+                { from: 'foundry', to: 'cows-r-us', strength: 0.9, type: 'services' },
+                
+                // Healthcare full stack usage
+                { from: 'repharm', to: 'hearth', strength: 0.7, type: 'data' },
+                { from: 'repharm', to: 'anvil', strength: 0.7, type: 'data' },
+                { from: 'repharm', to: 'forge', strength: 0.8, type: 'services' },
+                { from: 'lucepta', to: 'hearth', strength: 0.7, type: 'data' },
+                { from: 'lucepta', to: 'anvil', strength: 0.7, type: 'data' },
+                { from: 'lucepta', to: 'forge', strength: 0.8, type: 'services' },
+                { from: 'phs', to: 'hearth', strength: 0.7, type: 'data' },
+                { from: 'phs', to: 'anvil', strength: 0.7, type: 'data' },
+                { from: 'phs', to: 'forge', strength: 0.8, type: 'services' },
+                
+                // FinTech infrastructure
+                { from: 'tsg', to: 'fintech-1', strength: 0.8, type: 'financial' },
+                { from: 'tsg', to: 'fintech-2', strength: 0.8, type: 'financial' },
+                { from: 'tsg', to: 'fintech-3', strength: 0.8, type: 'financial' },
+                { from: 'fintech-1', to: 'anvil', strength: 0.9, type: 'data' },
+                { from: 'fintech-2', to: 'anvil', strength: 0.9, type: 'data' },
+                { from: 'fintech-3', to: 'anvil', strength: 0.9, type: 'data' },
+                
+                // Community triangle
+                { from: 'ywam', to: 'fulton', strength: 0.9, type: 'community' },
+                { from: 'ywam', to: 'cows-r-us', strength: 0.7, type: 'community' },
+                { from: 'fulton', to: 'cows-r-us', strength: 0.7, type: 'community' },
+                
+                // Networking groups
+                { from: 'crucible', to: 'healthcare-network', strength: 0.9, type: 'data' },
+                { from: 'crucible', to: 'home-services-network', strength: 0.9, type: 'data' },
+                { from: 'healthcare-network', to: 'repharm', strength: 0.7, type: 'services' },
+                { from: 'healthcare-network', to: 'lucepta', strength: 0.7, type: 'services' },
+                { from: 'healthcare-network', to: 'phs', strength: 0.7, type: 'services' },
+                { from: 'home-services-network', to: 'housie', strength: 0.8, type: 'services' },
+                
+                // Unified Missions connections
+                { from: 'unified-missions', to: 'ywam', strength: 0.8, type: 'services' },
+                { from: 'unified-missions', to: 'fulton', strength: 0.8, type: 'services' },
+                { from: 'unified-missions', to: 'education', strength: 0.8, type: 'services' },
+                { from: 'unified-missions', to: 'rei', strength: 0.8, type: 'services' },
+                { from: 'unified-missions', to: 'ffcu', strength: 0.8, type: 'services' },
+                { from: 'foundry', to: 'unified-missions', strength: 0.6, type: 'services' },
+                
+                // Housie connections
+                { from: 'housie', to: 'hearth', strength: 0.7, type: 'data' },
+                { from: 'housie', to: 'anvil', strength: 0.7, type: 'data' },
+                { from: 'housie', to: 'forge', strength: 0.8, type: 'services' },
+                
+                // Direct client
+                { from: 'lb', to: 'hearth', strength: 0.9, type: 'data' }
+            ]
+        };
+        
+        const sectorColors = {
+            nineonesix: 0x916AFF,  // Purple
+            partner: 0x4FC3F7,     // Cyan
+            healthcare: 0xFF6B6B,   // Red
+            fintech: 0x4ECDC4,      // Teal
+            'home-services': 0xFFB347, // Orange
+            missions: 0x87CEEB,     // Sky Blue
+            agriculture: 0x95E77E,  // Green
+            client: 0xB19CD9        // Light Purple
+        };
+        
+        function createEcosystem() {
+            console.log('Creating ecosystem...');
+            
+            try {
+                // Create layer discs with gradient depth
+                console.log('Creating layer discs...');
+                ecosystemData.layers.forEach((layer, index) => {
+                    createLayerDisc(layer, index);
+                });
+                console.log('Layer discs created');
+                
+                // Create sector clouds
+                console.log('Creating sector clouds...');
+                createSectorClouds();
+                console.log('Sector clouds created');
+                
+                // Create entities
+                console.log('Creating entities...');
+                let entityCount = 0;
+                ecosystemData.layers.forEach((layer, layerIndex) => {
+                    layer.entities.forEach(entity => {
+                        createEntity(entity, layer, layerIndex);
+                        entityCount++;
+                    });
+                });
+                console.log('Entities created:', entityCount);
+                
+                // Create connections
+                console.log('Creating connections...');
+                createConnections();
+                console.log('Connections created');
+                
+                // Create particle systems
+                console.log('Creating particle systems...');
+                createParticleSystems();
+                console.log('Particle systems created');
+                
+                // Create constellation patterns
+                console.log('Creating constellations...');
+                createConstellations();
+                console.log('Constellations created');
+                
+                console.log('Ecosystem creation complete!');
+            } catch (error) {
+                console.error('Error creating ecosystem:', error);
+                throw error;
+            }
+        }
+        
+        function createLayerDisc(layer, index) {
+            // Create gradient disc with depth
+            const geometry = new THREE.CylinderGeometry(
+                layer.radius, 
+                layer.radius * 0.9, 
+                2 - index * 0.3, 
+                64
+            );
+            const material = new THREE.MeshPhongMaterial({
+                color: layer.color,
+                transparent: true,
+                opacity: 0.1 + (0.05 * (4 - index)),
+                emissive: layer.color,
+                emissiveIntensity: 0.05
+            });
+            const disc = new THREE.Mesh(geometry, material);
+            disc.position.y = layer.height;
+            disc.userData = { breathing: false, baseY: layer.height };
+            scene.add(disc);
+            
+            // Add glowing edge ring
+            const ringGeometry = new THREE.TorusGeometry(layer.radius, 0.3, 8, 64);
+            const ringMaterial = new THREE.MeshPhongMaterial({
+                color: layer.color,
+                emissive: layer.color,
+                emissiveIntensity: 0.4
+            });
+            const ring = new THREE.Mesh(ringGeometry, ringMaterial);
+            ring.rotation.x = Math.PI / 2;
+            ring.position.y = layer.height;
+            scene.add(ring);
+        }
+        
+        function createSectorClouds() {
+            // Create more defined clouds for each sector grouping
+            const sectors = {
+                healthcare: { x: -25, z: 0, y: 32, color: 0xFF6B6B, size: 15 },
+                fintech: { x: 0, z: -25, y: 32, color: 0x4ECDC4, size: 12 },
+                'home-services': { x: 25, z: 0, y: 32, color: 0xFFB347, size: 10 },
+                missions: { x: 18, z: 0, y: 50, color: 0x87CEEB, size: 14 }
+            };
+            
+            Object.entries(sectors).forEach(([name, config]) => {
+                // Create a more defined cloud with wireframe and solid components
+                const cloudGroup = new THREE.Group();
+                
+                // Solid translucent sphere
+                const cloudGeometry = new THREE.SphereGeometry(config.size || 12, 16, 16);
+                const cloudMaterial = new THREE.MeshPhongMaterial({
+                    color: config.color,
+                    transparent: true,
+                    opacity: 0.15,  // More visible
+                    emissive: config.color,
+                    emissiveIntensity: 0.05,
+                    side: THREE.DoubleSide
+                });
+                
+                const cloud = new THREE.Mesh(cloudGeometry, cloudMaterial);
+                cloudGroup.add(cloud);
+                
+                // Add wireframe overlay for definition
+                const wireframeGeometry = new THREE.SphereGeometry(config.size || 12, 8, 8);
+                const wireframeMaterial = new THREE.MeshBasicMaterial({
+                    color: config.color,
+                    wireframe: true,
+                    transparent: true,
+                    opacity: 0.3
+                });
+                
+                const wireframe = new THREE.Mesh(wireframeGeometry, wireframeMaterial);
+                cloudGroup.add(wireframe);
+                
+                // Add glowing ring for extra definition
+                const ringGeometry = new THREE.TorusGeometry((config.size || 12) * 0.9, 0.5, 8, 32);
+                const ringMaterial = new THREE.MeshPhongMaterial({
+                    color: config.color,
+                    emissive: config.color,
+                    emissiveIntensity: 0.3,
+                    transparent: true,
+                    opacity: 0.5
+                });
+                
+                const ring = new THREE.Mesh(ringGeometry, ringMaterial);
+                ring.rotation.x = Math.PI / 2;
+                cloudGroup.add(ring);
+                
+                cloudGroup.position.set(config.x, config.y, config.z);
+                cloudGroup.scale.set(1.2, 0.7, 1.2);
+                cloudGroup.userData = { sector: name, breathing: false };
+                sectorClouds.push(cloudGroup);
+                scene.add(cloudGroup);
+            });
+        }
+        
+        function createEntity(entity, layer, layerIndex) {
+            // Temporarily skip LOD to ensure stability
+            const geometry = new THREE.SphereGeometry(entity.size, 32, 32);
+            const material = new THREE.MeshPhongMaterial({
+                color: sectorColors[entity.sector],
+                emissive: sectorColors[entity.sector],
+                emissiveIntensity: entity.sector === 'nineonesix' ? 0.3 : 0.15,
+                transparent: true,
+                opacity: 0.9
+            });
+            
+            const mesh = new THREE.Mesh(geometry, material);
+            mesh.position.set(entity.x, layer.height, entity.z);
+            scene.add(mesh);
+            
+            // Add glow effect to the LOD object
+            const glowGeometry = new THREE.SphereGeometry(entity.size * 1.3, 16, 16);
+            const glowMaterial = new THREE.MeshBasicMaterial({
+                color: sectorColors[entity.sector],
+                transparent: true,
+                opacity: 0.2,
+                side: THREE.BackSide
+            });
+            const glowMesh = new THREE.Mesh(glowGeometry, glowMaterial);
+            mesh.add(glowMesh);
+            
+            // Add text label above entity
+            const textSprite = createTextSprite(
+                entity.name, 
+                `#${sectorColors[entity.sector].toString(16).padStart(6, '0')}`,
+                entity.size > 1.5 ? 48 : 36
+            );
+            textSprite.position.y = entity.size + 1.5;
+            mesh.add(textSprite);
+            
+            // Store entity data
+            entities[entity.id] = {
+                mesh: mesh,
+                data: entity,
+                layer: layerIndex,
+                glow: glowMesh,
+                textLabel: textSprite,
+                baseY: layer.height
+            };
+            entityMeshes.push(mesh);
+            mesh.userData = entity;
+        }
+        
+        function createConnections() {
+            ecosystemData.connections.forEach((conn, index) => {
+                try {
+                    const fromEntity = entities[conn.from];
+                    const toEntity = entities[conn.to];
+                    
+                    if (!fromEntity || !toEntity) {
+                        console.warn(`Missing entity for connection: ${conn.from} -> ${conn.to}`);
+                        return;
+                    }
+                    const points = [];
+                    const from = fromEntity.mesh.position;
+                    const to = toEntity.mesh.position;
+                    
+                    // Create curved path
+                    const midPoint = new THREE.Vector3(
+                        (from.x + to.x) / 2,
+                        (from.y + to.y) / 2 + Math.abs(from.y - to.y) * 0.3 + 5,
+                        (from.z + to.z) / 2
+                    );
+                    
+                    for (let i = 0; i <= 30; i++) {
+                        const t = i / 30;
+                        const point = new THREE.Vector3();
+                        point.x = (1 - t) * (1 - t) * from.x + 2 * (1 - t) * t * midPoint.x + t * t * to.x;
+                        point.y = (1 - t) * (1 - t) * from.y + 2 * (1 - t) * t * midPoint.y + t * t * to.y;
+                        point.z = (1 - t) * (1 - t) * from.z + 2 * (1 - t) * t * midPoint.z + t * t * to.z;
+                        points.push(point);
+                    }
+                    
+                    const geometry = new THREE.BufferGeometry().setFromPoints(points);
+                    
+                    // Color by type
+                    const typeColors = {
+                        financial: 0xFFD700,
+                        data: 0x00FFFF,
+                        services: 0x916AFF,
+                        community: 0x95E77E
+                    };
+                    
+                    const material = new THREE.LineBasicMaterial({
+                        color: typeColors[conn.type] || 0x00FFFF,
+                        transparent: true,
+                        opacity: conn.strength * 0.4
+                    });
+                    
+                    const line = new THREE.Line(geometry, material);
+                    line.userData = { 
+                        connection: conn, 
+                        points: points,
+                        id: `${conn.from}-${conn.to}`
+                    };
+                    connectionLines.push(line);
+                    scene.add(line);
+                } catch (error) {
+                    console.error(`Error creating connection ${index}:`, error);
+                }
+            });
+        }
+        
+        function createParticleSystems() {
+            // Create flowing particles for each connection
+            connectionLines.forEach(line => {
+                const conn = line.userData.connection;
+                const points = line.userData.points;
+                
+                // Create particle system for this connection
+                const particleCount = 5;
+                const particles = [];
+                
+                for (let i = 0; i < particleCount; i++) {
+                    const particleGeometry = new THREE.SphereGeometry(0.2, 8, 8);
+                    const particleMaterial = new THREE.MeshBasicMaterial({
+                        color: conn.type === 'financial' ? 0xFFD700 : 
+                               conn.type === 'data' ? 0x00FFFF : 
+                               conn.type === 'community' ? 0x95E77E : 0x916AFF,
+                        transparent: true,
+                        opacity: 0.8
+                    });
+                    
+                    const particle = new THREE.Mesh(particleGeometry, particleMaterial);
+                    particle.userData = {
+                        progress: i / particleCount,
+                        speed: 0.002 + Math.random() * 0.002,
+                        points: points
+                    };
+                    
+                    particles.push(particle);
+                    scene.add(particle);
+                }
+                
+                particleSystems.push({
+                    particles: particles,
+                    connection: conn,
+                    active: true
+                });
+            });
+        }
+        
+        function createConstellations() {
+            // Create constellation patterns for sector groupings
+            const healthcareEntities = ['repharm', 'lucepta', 'phs', 'healthcare-network'];
+            createConstellation(healthcareEntities, 0xFF6B6B);
+        }
+        
+        function createConstellation(entityIds, color) {
+            const points = [];
+            entityIds.forEach(id => {
+                if (entities[id]) {
+                    points.push(entities[id].mesh.position.clone());
+                }
+            });
+            
+            if (points.length > 1) {
+                const geometry = new THREE.BufferGeometry().setFromPoints(points);
+                const material = new THREE.LineBasicMaterial({
+                    color: color,
+                    transparent: true,
+                    opacity: 0.1
+                });
+                const constellation = new THREE.Line(geometry, material);
+                constellations.push(constellation);
+                scene.add(constellation);
+            }
+        }
+        
+        // Interaction setup
+        function setupInteractions() {
+            const container = renderer.domElement;
+            
+            // Mouse move for hover
+            container.addEventListener('mousemove', onMouseMove);
+            
+            // Click for selection
+            container.addEventListener('click', onClick);
+            
+            // Camera controls
+            setupCameraControls();
+            
+            // Search functionality
+            setupSearch();
+            
+            // Timeline
+            setupTimeline();
+            
+            // Filters
+            setupFilters();
+            
+            // Story mode
+            setupStoryMode();
+        }
+        
+        function onMouseMove(event) {
+            // Clear any existing timeouts
+            if (window.tooltipTimeout) {
+                clearTimeout(window.tooltipTimeout);
+            }
+            
+            // Update mouse position
+            mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+            mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+            
+            // Check for hover
+            raycaster.setFromCamera(mouse, camera);
+            const intersects = raycaster.intersectObjects(entityMeshes);
+            
+            const tooltip = document.getElementById('hover-tooltip');
+            const connInfo = document.getElementById('connection-info');
+            
+            // Delay tooltip slightly
+            window.tooltipTimeout = setTimeout(() => {
+                if (intersects.length > 0) {
+                    const entity = intersects[0].object.userData;
+                    hoveredEntity = entity;
+                    
+                    // Show tooltip
+                    tooltip.innerHTML = `
+                        <strong>${entity.name}</strong><br>
+                        ${entity.description}<br>
+                        <span style="color: #916AFF;">Sector:</span> ${entity.sector}<br>
+                        <span style="color: #4FC3F7;">Connections:</span> ${
+                            ecosystemData.connections.filter(c => 
+                                c.from === entity.id || c.to === entity.id
+                            ).length
+                        }
+                    `;
+                    tooltip.style.display = 'block';
+                    tooltip.style.left = event.clientX + 10 + 'px';
+                    tooltip.style.top = event.clientY - 40 + 'px';
+                    
+                    // Hide connection info when showing entity tooltip
+                    connInfo.style.display = 'none';
+                    
+                    // Highlight entity (with safety check)
+                    if (intersects[0].object.material) {
+                        intersects[0].object.material.emissiveIntensity = 0.5;
+                    }
+                } else {
+                    tooltip.style.display = 'none';
+                    if (hoveredEntity) {
+                        // Reset previous hover (with safety check)
+                        Object.values(entities).forEach(e => {
+                            if (e.mesh && e.mesh.material) {
+                                e.mesh.material.emissiveIntensity = 
+                                    e.data.sector === 'nineonesix' ? 0.3 : 0.15;
+                            }
+                        });
+                        hoveredEntity = null;
+                    }
+                }
+            }, 100);
+            
+            // Check for connection hover
+            const lineIntersects = raycaster.intersectObjects(connectionLines);
+            if (lineIntersects.length > 0) {
+                const conn = lineIntersects[0].object.userData.connection;
+                connInfo.innerHTML = `
+                    <strong>Connection</strong><br>
+                    From: ${conn.from}<br>
+                    To: ${conn.to}<br>
+                    Type: <span style="color: #FFD700;">${conn.type}</span><br>
+                    Strength: ${Math.round(conn.strength * 100)}%
+                `;
+                connInfo.style.display = 'block';
+                connInfo.style.left = event.clientX + 10 + 'px';
+                connInfo.style.top = event.clientY + 10 + 'px';
+                
+                // Hide entity tooltip when showing connection info
+                tooltip.style.display = 'none';
+            } else {
+                connInfo.style.display = 'none';
+            }
+        }
+        
+        function onClick(event) {
+            raycaster.setFromCamera(mouse, camera);
+            const intersects = raycaster.intersectObjects(entityMeshes);
+            
+            if (intersects.length > 0) {
+                const entity = intersects[0].object.userData;
+                
+                // Update breadcrumb
+                updateBreadcrumb(entity);
+                
+                // Focus camera on entity
+                focusOnEntity(entity.id);
+                
+                // Update current focus
+                document.getElementById('current-focus').innerHTML = `
+                    <strong>Current Focus:</strong> ${entity.name}
+                `;
+            }
+        }
+        
+        function updateBreadcrumb(entity) {
+            selectedPath.push(entity);
+            const breadcrumb = document.getElementById('breadcrumb');
+            breadcrumb.style.display = 'block';
+            
+            let html = '<span class="breadcrumb-item" onclick="resetPath()">Ecosystem</span>';
+            selectedPath.forEach((item, index) => {
+                html += '<span class="breadcrumb-separator">→</span>';
+                html += `<span class="breadcrumb-item" onclick="goToPathIndex(${index})">${item.name}</span>`;
+            });
+            
+            breadcrumb.innerHTML = html;
+        }
+        
+        function resetPath() {
+            selectedPath = [];
+            document.getElementById('breadcrumb').style.display = 'none';
+            resetView();
+        }
+        
+        function goToPathIndex(index) {
+            selectedPath = selectedPath.slice(0, index + 1);
+            updateBreadcrumb(selectedPath[index]);
+            focusOnEntity(selectedPath[index].id);
+        }
+        
+        function focusOnEntity(entityId) {
+            const entity = entities[entityId];
+            if (entity) {
+                const target = entity.mesh.position;
+                const distance = 20;
+                
+                // Animate camera to focus on entity
+                const newPos = {
+                    x: target.x + distance,
+                    y: target.y + distance * 0.5,
+                    z: target.z + distance
+                };
+                
+                // Simple animation (could use TWEEN.js for smoother animation)
+                camera.position.set(newPos.x, newPos.y, newPos.z);
+                camera.lookAt(target);
+            }
+        }
+        
+        function setupCameraControls() {
+            let mouseDown = false;
+            let mouseButton = 0;
+            let mouseX = 0;
+            let mouseY = 0;
+            
+            renderer.domElement.addEventListener('mousedown', (e) => {
+                mouseDown = true;
+                mouseButton = e.button;
+                mouseX = e.clientX;
+                mouseY = e.clientY;
+            });
+            
+            renderer.domElement.addEventListener('mouseup', () => {
+                mouseDown = false;
+            });
+            
+            renderer.domElement.addEventListener('mousemove', (e) => {
+                if (!mouseDown) return;
+                
+                const deltaX = e.clientX - mouseX;
+                const deltaY = e.clientY - mouseY;
+                
+                if (mouseButton === 0) {
+                    // Rotate
+                    const spherical = new THREE.Spherical();
+                    const target = new THREE.Vector3(0, 25, 0);
+                    const offset = camera.position.clone().sub(target);
+                    spherical.setFromVector3(offset);
+                    spherical.theta -= deltaX * 0.005;
+                    spherical.phi += deltaY * 0.005;
+                    spherical.phi = Math.max(0.1, Math.min(Math.PI - 0.1, spherical.phi));
+                    camera.position.copy(target).add(new THREE.Vector3().setFromSpherical(spherical));
+                    camera.lookAt(target);
+                } else if (mouseButton === 2) {
+                    // Pan
+                    const right = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion);
+                    camera.position.add(right.multiplyScalar(-deltaX * 0.1));
+                    camera.position.add(new THREE.Vector3(0, 1, 0).multiplyScalar(deltaY * 0.1));
+                }
+                
+                mouseX = e.clientX;
+                mouseY = e.clientY;
+            });
+            
+            renderer.domElement.addEventListener('wheel', (e) => {
+                const scale = e.deltaY > 0 ? 1.1 : 0.9;
+                const target = new THREE.Vector3(0, 25, 0);
+                camera.position.sub(target).multiplyScalar(scale).add(target);
+            });
+            
+            renderer.domElement.addEventListener('contextmenu', (e) => e.preventDefault());
+        }
+        
+        function setupSearch() {
+            const searchInput = document.getElementById('search-input');
+            const searchResults = document.getElementById('search-results');
+            
+            searchInput.addEventListener('input', (e) => {
+                const query = e.target.value.toLowerCase();
+                
+                if (query.length > 0) {
+                    const matches = [];
+                    Object.values(entities).forEach(entity => {
+                        if (entity.data.name.toLowerCase().includes(query) ||
+                            entity.data.description.toLowerCase().includes(query)) {
+                            matches.push(entity.data);
+                        }
+                    });
+                    
+                    if (matches.length > 0) {
+                        searchResults.innerHTML = matches.map(match => `
+                            <div class="search-result" onclick="searchSelect('${match.id}')">
+                                ${match.name} - ${match.sector}
+                            </div>
+                        `).join('');
+                        searchResults.style.display = 'block';
+                    } else {
+                        searchResults.innerHTML = '<div class="search-result">No results found</div>';
+                        searchResults.style.display = 'block';
+                    }
+                } else {
+                    searchResults.style.display = 'none';
+                }
+            });
+            
+            // Close search on click outside
+            document.addEventListener('click', (e) => {
+                if (!e.target.closest('#search-container')) {
+                    searchResults.style.display = 'none';
+                    searchInput.value = ''; // Clear input too
+                }
+            });
+            
+            // Escape key to close
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    searchResults.style.display = 'none';
+                    searchInput.blur();
+                    searchInput.value = '';
+                }
+            });
+        }
+        
+        window.searchSelect = function(entityId) {
+            focusOnEntity(entityId);
+            document.getElementById('search-results').style.display = 'none';
+            document.getElementById('search-input').value = '';
+            updateBreadcrumb(entities[entityId].data);
+        };
+        
+        function setupTimeline() {
+            const slider = document.getElementById('timeline-slider');
+            const yearLabel = document.getElementById('timeline-year');
+            
+            slider.addEventListener('input', (e) => {
+                const value = parseInt(e.target.value);
+                const year = 2020 + Math.floor(value / 20);
+                yearLabel.textContent = value === 100 ? 'Present' : year;
+                
+                // Show/hide entities based on timeline
+                Object.values(entities).forEach(entity => {
+                    const appearTime = entity.data.sector === 'nineonesix' ? 0 : 
+                                      entity.data.sector === 'partner' ? 20 : 
+                                      entity.data.sector === 'healthcare' ? 40 : 80;
+                    entity.mesh.visible = value >= appearTime;
+                });
+                
+                // Adjust connection visibility
+                connectionLines.forEach(line => {
+                    const conn = line.userData.connection;
+                    const fromEntity = entities[conn.from];
+                    const toEntity = entities[conn.to];
+                    line.visible = fromEntity.mesh.visible && toEntity.mesh.visible;
+                });
+            });
+        }
+        
+        function setupFilters() {
+            const filterOptions = document.querySelectorAll('.filter-option');
+            
+            filterOptions.forEach(option => {
+                option.addEventListener('click', () => {
+                    const checkbox = option.querySelector('.filter-checkbox');
+                    checkbox.classList.toggle('checked');
+                    
+                    const filterType = option.dataset.filter;
+                    const isChecked = checkbox.classList.contains('checked');
+                    
+                    // Filter connections
+                    connectionLines.forEach(line => {
+                        const conn = line.userData.connection;
+                        if (conn.type === filterType) {
+                            line.visible = isChecked;
+                        }
+                    });
+                    
+                    // Filter particles
+                    particleSystems.forEach(system => {
+                        if (system.connection.type === filterType) {
+                            system.active = isChecked;
+                            system.particles.forEach(p => p.visible = isChecked);
+                        }
+                    });
+                });
+            });
+        }
+        
+        function setupStoryMode() {
+            document.getElementById('story-prev').addEventListener('click', () => {
+                if (currentStoryStep > 0) {
+                    currentStoryStep--;
+                    showStoryStep(currentStoryStep);
+                }
+            });
+            
+            document.getElementById('story-next').addEventListener('click', () => {
+                if (currentStoryStep < storySteps.length - 1) {
+                    currentStoryStep++;
+                    showStoryStep(currentStoryStep);
+                } else {
+                    toggleStoryMode();
+                }
+            });
+        }
+        
+        function showStoryStep(index) {
+            const step = storySteps[index];
+            document.getElementById('story-title').textContent = step.title;
+            document.getElementById('story-content').textContent = step.content;
+            
+            // Reset all entities opacity (with safety check)
+            Object.values(entities).forEach(e => {
+                if (e.mesh && e.mesh.material) {
+                    e.mesh.material.opacity = 0.3;
+                }
+            });
+            
+            // Highlight focused entities (with safety check)
+            step.focus.forEach(entityId => {
+                if (entities[entityId] && entities[entityId].mesh && entities[entityId].mesh.material) {
+                    entities[entityId].mesh.material.opacity = 1;
+                }
+            });
+            
+            // Highlight connections
+            connectionLines.forEach(line => {
+                const conn = line.userData.connection;
+                const shouldHighlight = step.connections === 'all' || 
+                    step.connections.includes(`${conn.from}-${conn.to}`);
+                line.material.opacity = shouldHighlight ? 0.8 : 0.1;
+            });
+            
+            // Update navigation buttons
+            document.getElementById('story-prev').disabled = index === 0;
+            document.getElementById('story-next').textContent = 
+                index === storySteps.length - 1 ? 'Finish' : 'Next →';
+        }
+        
+        // Global control functions
+        window.toggleStoryMode = function() {
+            storyMode = !storyMode;
+            const panel = document.getElementById('story-panel');
+            const btn = document.getElementById('story-btn');
+            
+            if (storyMode) {
+                panel.style.display = 'block';
+                btn.classList.add('active');
+                currentStoryStep = 0;
+                showStoryStep(0);
+            } else {
+                panel.style.display = 'none';
+                btn.classList.remove('active');
+                // Reset all visuals (with safety check)
+                Object.values(entities).forEach(e => {
+                    if (e.mesh && e.mesh.material) {
+                        e.mesh.material.opacity = 0.9;
+                    }
+                });
+                connectionLines.forEach(line => {
+                    if (line.material) {
+                        line.material.opacity = line.userData.connection.strength * 0.4;
+                    }
+                });
+            }
+        };
+        
+        window.toggleParticles = function() {
+            particlesEnabled = !particlesEnabled;
+            document.getElementById('particles-btn').classList.toggle('active');
+            particleSystems.forEach(system => {
+                system.particles.forEach(p => p.visible = particlesEnabled && system.active);
+            });
+        };
+        
+        window.toggleBreathing = function() {
+            breathingEnabled = !breathingEnabled;
+            document.getElementById('breathing-btn').classList.toggle('active');
+        };
+        
+        window.toggleClouds = function() {
+            cloudsEnabled = !cloudsEnabled;
+            document.getElementById('clouds-btn').classList.toggle('active');
+            sectorClouds.forEach(cloud => cloud.visible = cloudsEnabled);
+        };
+        
+        window.resetView = function() {
+            camera.position.set(60, 50, 60);
+            camera.lookAt(0, 25, 0);
+            selectedPath = [];
+            document.getElementById('breadcrumb').style.display = 'none';
+            document.getElementById('current-focus').innerHTML = '<strong>Current Focus:</strong> Overview';
+        };
+        
+        // Cleanup function for memory management
+        function cleanup() {
+            // Remove event listeners
+            const container = renderer.domElement;
+            container.removeEventListener('mousemove', onMouseMove);
+            container.removeEventListener('click', onClick);
+            
+            // Dispose geometries and materials
+            scene.traverse((object) => {
+                if (object.geometry) object.geometry.dispose();
+                if (object.material) {
+                    if (Array.isArray(object.material)) {
+                        object.material.forEach(m => m.dispose());
+                    } else {
+                        object.material.dispose();
+                    }
+                }
+            });
+            
+            // Clear arrays
+            entityMeshes.length = 0;
+            connectionLines.length = 0;
+            particleSystems.length = 0;
+        }
+        
+        // Add to window unload
+        window.addEventListener('beforeunload', cleanup);
+        
+        // Animation loop with FPS throttling
+        function animate(currentTime) {
+            requestAnimationFrame(animate);
+            
+            // Throttle to target FPS
+            const targetFPS = 60;
+            const frameInterval = 1000 / targetFPS;
+            const deltaTime = currentTime - lastFrameTime;
+            if (deltaTime < frameInterval) return;
+            
+            lastFrameTime = currentTime - (deltaTime % frameInterval);
+            
+            // Only update if visible
+            if (document.hidden) return;
+            
+            const time = Date.now() * 0.001;
+            
+            // Removed breathing animation to prevent blinking
+            // Only keep subtle glow pulse for entities
+            if (breathingEnabled) {
+                Object.values(entities).forEach(entity => {
+                    // Keep entities at fixed positions - no floating
+                    if (entity.mesh && entity.mesh.position) {
+                        entity.mesh.position.y = entity.baseY;
+                        
+                        // Keep subtle glow pulse only (reduced intensity)
+                        if (entity.glow && entity.glow.scale) {
+                            const pulseScale = 1 + Math.sin(time * 3) * 0.03; // Much subtler
+                            entity.glow.scale.setScalar(pulseScale);
+                        }
+                    }
+                });
+            }
+            
+            // Animate particles along connections with frustum culling
+            if (particlesEnabled) {
+                const frustum = new THREE.Frustum();
+                const matrix = new THREE.Matrix4().multiplyMatrices(
+                    camera.projectionMatrix, 
+                    camera.matrixWorldInverse
+                );
+                frustum.setFromProjectionMatrix(matrix);
+                
+                particleSystems.forEach(system => {
+                    if (system.active) {
+                        system.particles.forEach(particle => {
+                            // Only animate if in view
+                            if (frustum.containsPoint(particle.position)) {
+                                particle.userData.progress += particle.userData.speed;
+                                if (particle.userData.progress > 1) {
+                                    particle.userData.progress = 0;
+                                }
+                                
+                                const index = Math.floor(particle.userData.progress * (particle.userData.points.length - 1));
+                                const point = particle.userData.points[index];
+                                if (point) {
+                                    particle.position.copy(point);
+                                }
+                            }
+                        });
+                    }
+                });
+            }
+            
+            // Rotate constellation patterns slowly
+            constellations.forEach(constellation => {
+                constellation.rotation.y += 0.0005;
+            });
+            
+            // Connection glow animation (subtle)
+            connectionLines.forEach((line, i) => {
+                if (!storyMode && line.material) {
+                    const baseOpacity = line.userData.connection.strength * 0.4;
+                    // Much subtler pulsing
+                    line.material.opacity = baseOpacity + Math.sin(time * 1.5 + i * 0.5) * 0.02;
+                }
+            });
+            
+            // Render main scene
+            renderer.render(scene, camera);
+            
+            // Minimap disabled for testing
+            // if (minimapRenderer && minimapFrame++ % 5 === 0) {
+            //     minimapRenderer.render(scene, minimapCamera);
+            // }
+        }
+        
+        // Debounced resize handler
+        window.addEventListener('resize', () => {
+            clearTimeout(resizeTimeout);
+            resizeTimeout = setTimeout(() => {
+                if (camera && renderer) {
+                    camera.aspect = window.innerWidth / window.innerHeight;
+                    camera.updateProjectionMatrix();
+                    renderer.setSize(window.innerWidth, window.innerHeight);
+                }
+            }, 250);
+        });
+        
+        // Initialize everything when DOM is ready
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', function() {
+                console.log('=== DOM LOADED - Starting initialization ===');
+                try {
+                    init();
+                    console.log('=== Initialization complete! ===');
+                } catch (error) {
+                    console.error('=== CRITICAL ERROR during initialization ===', error);
+                    console.error('Error stack:', error.stack);
+                }
+            });
+        } else {
+            // DOM is already ready
+            console.log('=== DOM already ready - Starting initialization ===');
+            try {
+                init();
+                console.log('=== Initialization complete! ===');
+            } catch (error) {
+                console.error('=== CRITICAL ERROR during initialization ===', error);
+                console.error('Error stack:', error.stack);
+            }
+        }
+    </script>
+</body>
+</html>
