@@ -138,50 +138,24 @@ export class EntityManager {
         context.shadowOffsetX = 0;
         context.shadowOffsetY = 0;
         
-        // Force canvas to flush all drawing operations
+        // Simple canvas flush
         context.save();
         context.restore();
         
-        // Force a read operation to ensure canvas has committed all drawing
-        const imageData = context.getImageData(0, 0, 1, 1);
-        
-        // Create an Image from the canvas to ensure rendering is complete
-        const img = new Image();
-        img.src = canvas.toDataURL();
-        
-        // Create texture from canvas directly
+        // Create texture with basic settings
         const texture = new THREE.CanvasTexture(canvas);
-        
-        // Critical: Set these BEFORE needsUpdate
+        texture.needsUpdate = true;
         texture.minFilter = THREE.LinearFilter;
         texture.magFilter = THREE.LinearFilter;
-        texture.wrapS = THREE.ClampToEdgeWrapping;
-        texture.wrapT = THREE.ClampToEdgeWrapping;
-        texture.generateMipmaps = false;
-        texture.colorSpace = THREE.SRGBColorSpace;
-        
-        // Now trigger update
-        texture.needsUpdate = true;
         
         const spriteMaterial = new THREE.SpriteMaterial({
             map: texture,
             transparent: true,
             depthTest: false,
-            alphaTest: 0.01,
-            sizeAttenuation: false
         });
         
         const sprite = new THREE.Sprite(spriteMaterial);
         sprite.scale.set(8, 2, 1);
-        
-        // Force immediate material update
-        spriteMaterial.needsUpdate = true;
-        
-        // Additional texture synchronization on next frame
-        requestAnimationFrame(() => {
-            texture.needsUpdate = true;
-            spriteMaterial.needsUpdate = true;
-        });
         
         return sprite;
     }
