@@ -1,5 +1,3 @@
-"use client"
-
 import { useEffect, useRef, useState } from "react"
 import { TopToolbar } from "./ui/top-toolbar"
 import { ViewControls } from "./ui/view-controls"

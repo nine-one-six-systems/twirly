@@ -1,9 +1,9 @@
-import { defineConfig } from 'vite';
-import path from 'path';
+import { defineConfig } from 'vite'
+import react from '@vitejs/plugin-react'
+import path from 'path'
 
 export default defineConfig({
-  root: '.',
-  base: './',
+  plugins: [react()],
   server: {
     port: 5173,
     open: true,
@@ -23,15 +23,10 @@ export default defineConfig({
   },
   resolve: {
     alias: {
-      '@': path.resolve(__dirname, './src'),
-      '@styles': path.resolve(__dirname, './styles'),
-      '@data': path.resolve(__dirname, './src/data'),
-      '@viz': path.resolve(__dirname, './src/visualization'),
-      '@ui': path.resolve(__dirname, './src/ui'),
-      '@utils': path.resolve(__dirname, './src/utils')
+      '@': path.resolve(__dirname, './')
     }
   },
   optimizeDeps: {
     include: ['three']
   }
-});
+})

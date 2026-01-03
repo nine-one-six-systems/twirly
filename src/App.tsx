@@ -1,11 +1,11 @@
-"use client"
+import { EcosystemVisualization } from '@/components/ecosystem-visualization'
 
-import { EcosystemVisualization } from "@/components/ecosystem-visualization"
-
-export default function Home() {
+function App() {
   return (
     <main className="relative w-full h-screen overflow-hidden">
       <EcosystemVisualization />
     </main>
   )
 }
+
+export default App
